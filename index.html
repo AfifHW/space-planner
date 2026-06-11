@@ -12,7 +12,7 @@
             theme: { 
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
                         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
                     }
                 } 
@@ -33,14 +33,28 @@
     <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.344.0/dist/umd/lucide-react.min.js" crossorigin></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700;800&display=swap');
+        
+        :root {
+            --arch-primary: #2563eb;
+            --arch-primary-2: #60a5fa;
+            --arch-secondary: #1d4ed8;
+            --arch-tertiary: #38bdf8;
+            --arch-orange: #f59e0b;
+            --arch-ink: #172554;
+            --arch-muted: #64748b;
+            --arch-line: #dbe7f3;
+            --arch-surface: #eef3f8;
+            --arch-card: #ffffff;
+        }
         
         body {
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             margin: 0;
             padding: 0;
-            background-color: #f4f4f5;
+            background: linear-gradient(135deg, #edf4fb 0%, #f3f6f8 46%, #eaf1f8 100%);
+            color: var(--arch-ink);
         }
         
         #root { width: 100%; min-height: 100vh; }
@@ -48,7 +62,247 @@
         #fallback-loading {
             display: flex; justify-content: center; align-items: center; 
             height: 100vh; font-family: sans-serif; font-weight: bold;
-            background: #f4f4f5; color: #52525b;
+            background: #edf4fb; color: #64748b;
+        }
+
+        .app-shell {
+            background:
+                radial-gradient(circle at top left, rgba(37, 99, 235, 0.08), transparent 34rem),
+                radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.08), transparent 34rem);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(14px);
+            border-color: rgba(226, 207, 215, 0.78);
+        }
+
+        .bg-white,
+        .bg-white\/90,
+        .bg-zinc-50 {
+            background-color: rgba(255, 255, 255, 0.72) !important;
+            backdrop-filter: blur(18px) saturate(1.15);
+            -webkit-backdrop-filter: blur(18px) saturate(1.15);
+        }
+
+        .bg-zinc-100 {
+            background-color: rgba(255, 240, 247, 0.66) !important;
+            backdrop-filter: blur(14px) saturate(1.12);
+            -webkit-backdrop-filter: blur(14px) saturate(1.12);
+        }
+
+        .shadow-sm {
+            box-shadow: 0 12px 34px rgba(133, 114, 120, 0.10) !important;
+        }
+
+        .shadow-md {
+            box-shadow: 0 18px 42px rgba(133, 114, 120, 0.14) !important;
+        }
+
+        .rounded-xl,
+        .rounded-lg {
+            border-radius: 18px !important;
+        }
+
+        input,
+        textarea,
+        select {
+            background-color: rgba(255, 255, 255, 0.68) !important;
+            border-color: rgba(234, 213, 220, 0.94) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        table,
+        thead,
+        tbody,
+        tr,
+        td,
+        th {
+            border-color: rgba(234, 213, 220, 0.82) !important;
+        }
+
+        main article,
+        main section > div,
+        .rounded-xl.border,
+        .rounded-lg.border,
+        .rounded-md.border {
+            box-shadow: 0 16px 42px rgba(133, 114, 120, 0.10);
+        }
+
+        header {
+            background: rgba(239, 246, 252, 0.94) !important;
+            border-color: var(--arch-line) !important;
+            box-shadow: 0 10px 28px rgba(133, 114, 120, 0.10) !important;
+        }
+
+        header .bg-zinc-800,
+        section[aria-label="Alur Kerja"] button.bg-zinc-900,
+        .bg-zinc-900 {
+            background: var(--arch-primary) !important;
+        }
+
+        header h1,
+        .text-zinc-900,
+        .text-zinc-800 {
+            color: var(--arch-ink) !important;
+        }
+
+        .text-blue-600,
+        .text-blue-700,
+        .hover\:text-blue-600:hover,
+        .hover\:text-blue-700:hover,
+        .focus\:border-blue-600:focus {
+            color: var(--arch-primary) !important;
+        }
+
+        .focus\:border-blue-600:focus,
+        .focus\:border-blue-500:focus,
+        .focus\:border-blue-400:focus {
+            border-color: var(--arch-primary) !important;
+        }
+
+        .focus\:ring-blue-500:focus,
+        .focus\:ring-blue-400:focus {
+            --tw-ring-color: rgba(193, 11, 114, 0.30) !important;
+        }
+
+        section[aria-label="Alur Kerja"] {
+            background: rgba(239, 246, 252, 0.96) !important;
+            border-color: var(--arch-line) !important;
+        }
+
+        section[aria-label="Alur Kerja"] > div {
+            border-color: var(--arch-line) !important;
+            box-shadow: 0 14px 32px rgba(37, 99, 235, 0.10) !important;
+        }
+
+        section[aria-label="Alur Kerja"] button {
+            background: rgba(255, 255, 255, 0.72) !important;
+            border-color: #dbe7f3 !important;
+        }
+
+        section[aria-label="Alur Kerja"] button.bg-zinc-900 {
+            background: linear-gradient(135deg, var(--arch-primary), var(--arch-primary-2)) !important;
+            color: white !important;
+        }
+
+        main > section:not([aria-label="Alur Kerja"]),
+        article,
+        .bg-white {
+            border-color: var(--arch-line) !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div {
+            border-width: 1px !important;
+            box-shadow: 0 12px 28px rgba(133, 114, 120, 0.08);
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(1) {
+            background: rgba(255, 255, 255, 0.70) !important;
+            border-color: #bfdbfe !important;
+            color: #1d4ed8 !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(2) {
+            background: rgba(255, 255, 255, 0.70) !important;
+            border-color: #c7d2fe !important;
+            color: #1e40af !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(3) {
+            background: rgba(255, 255, 255, 0.70) !important;
+            border-color: #bae6fd !important;
+            color: #0369a1 !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(4) {
+            background: rgba(255, 255, 255, 0.70) !important;
+            border-color: #fed7aa !important;
+            color: #c2410c !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(5) {
+            background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%) !important;
+            color: white !important;
+            border-color: transparent !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+4) *,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+4) .text-\[\#C20B72\],
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+4) .text-zinc-400,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+4) .text-zinc-600,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+4) .text-blue-300 {
+            color: inherit !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(5) *,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(5) .font-mono,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(5) .text-xl,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(5) .text-2xl {
+            color: white !important;
+        }
+
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+5) .bg-white\/10,
+        section[aria-label="Dashboard Kawasan"] > div:nth-child(-n+5) .border-white\/5 {
+            background-color: rgba(255, 255, 255, 0.16) !important;
+            border-color: rgba(255, 255, 255, 0.22) !important;
+        }
+
+        button.bg-zinc-800,
+        .hover\:bg-zinc-900:hover {
+            background: var(--arch-primary) !important;
+        }
+
+        .bg-\[\#C20B72\],
+        .bg-gradient-to-br.from-\[\#C20B72\],
+        .bg-gradient-to-br.from-\[\#8f0f78\] {
+            background: linear-gradient(135deg, #2563eb, #60a5fa) !important;
+        }
+
+        .text-\[\#C20B72\],
+        .hover\:text-\[\#C20B72\]:hover {
+            color: #2563eb !important;
+        }
+
+        .border-\[\#C20B72\],
+        .border-pink-100,
+        .hover\:border-pink-200:hover,
+        .focus\:border-\[\#C20B72\]:focus {
+            border-color: #dbe7f3 !important;
+        }
+
+        .hover\:bg-pink-50:hover,
+        .hover\:bg-pink-50\/70:hover,
+        .bg-pink-50,
+        .bg-pink-50\/70,
+        .bg-\[\#fff7fb\]\/95 {
+            background-color: rgba(239, 246, 252, 0.82) !important;
+        }
+
+        .text-\[\#4d303a\],
+        .text-\[\#857278\] {
+            color: #334155 !important;
+        }
+
+        .bg-sky-500,
+        .bg-teal-500,
+        .bg-indigo-500,
+        .bg-blue-500,
+        .bg-amber-400,
+        .bg-rose-400,
+        .bg-slate-400 {
+            --tw-bg-opacity: 0.82 !important;
+        }
+
+        .bg-sky-100,
+        .bg-teal-100,
+        .bg-indigo-100,
+        .bg-blue-100,
+        .bg-amber-100,
+        .bg-rose-100,
+        .bg-slate-100 {
+            --tw-bg-opacity: 0.72 !important;
         }
 
         /* Custom Scrollbar */
@@ -56,6 +310,17 @@
         .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        header nav[aria-label="Main Navigation"] {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        header nav[aria-label="Main Navigation"]::-webkit-scrollbar {
+            width: 0 !important;
+            height: 0 !important;
+            display: none;
+        }
         
         /* Remove number input arrows */
         input[type=number]::-webkit-inner-spin-button, 
@@ -113,6 +378,7 @@
         const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
 
         const callGeminiAPI = async (systemInstruction, promptText) => {
+            if (!apiKey || !apiKey.trim()) throw new Error('GEMINI_API_KEY_MISSING');
             let payload = { contents: [{ parts: [{ text: promptText }] }], systemInstruction: { parts: [{ text: systemInstruction }] } };
             let retries = 3; let delay = 1000;
             while (retries > 0) {
@@ -149,21 +415,39 @@
 
         // --- CONSTANTS ---
         const ZONE_COLORS = [
-          { id: 'blue', color: 'bg-blue-100 text-blue-700', border: 'border-blue-200' },
-          { id: 'emerald', color: 'bg-emerald-100 text-emerald-700', border: 'border-emerald-200' },
-          { id: 'purple', color: 'bg-purple-100 text-purple-700', border: 'border-purple-200' },
-          { id: 'amber', color: 'bg-amber-100 text-amber-700', border: 'border-amber-200' },
-          { id: 'rose', color: 'bg-rose-100 text-rose-700', border: 'border-rose-200' },
-          { id: 'indigo', color: 'bg-indigo-100 text-indigo-700', border: 'border-indigo-200' },
-          { id: 'slate', color: 'bg-slate-100 text-slate-700', border: 'border-slate-200' },
+          { id: 'blue', label: 'Biru', hex: '#4F86E8', color: 'bg-blue-100 text-blue-800', border: 'border-blue-200' },
+          { id: 'cyan', label: 'Biru Muda', hex: '#67B6D9', color: 'bg-cyan-100 text-cyan-800', border: 'border-cyan-200' },
+          { id: 'teal', label: 'Teal', hex: '#55B8AC', color: 'bg-teal-100 text-teal-800', border: 'border-teal-200' },
+          { id: 'sage', label: 'Sage', hex: '#83AD93', color: 'bg-emerald-100 text-emerald-800', border: 'border-emerald-200' },
+          { id: 'indigo', label: 'Indigo', hex: '#7887C9', color: 'bg-indigo-100 text-indigo-800', border: 'border-indigo-200' },
+          { id: 'lavender', label: 'Lavender', hex: '#9A87C7', color: 'bg-violet-100 text-violet-800', border: 'border-violet-200' },
+          { id: 'rose', label: 'Rose', hex: '#C98298', color: 'bg-rose-100 text-rose-800', border: 'border-rose-200' },
+          { id: 'sand', label: 'Sand', hex: '#C3A66B', color: 'bg-amber-100 text-amber-800', border: 'border-amber-200' },
+          { id: 'slate', label: 'Slate', hex: '#7D8A9A', color: 'bg-slate-100 text-slate-700', border: 'border-slate-200' },
         ];
 
         const getTreemapBgClass = (colorId) => {
             const map = {
-                'blue': 'bg-blue-500', 'emerald': 'bg-emerald-500', 'purple': 'bg-purple-500',
-                'amber': 'bg-amber-500', 'rose': 'bg-rose-500', 'indigo': 'bg-indigo-500', 'slate': 'bg-slate-500'
+                'blue': 'bg-blue-500', 'cyan': 'bg-cyan-500', 'teal': 'bg-teal-500',
+                'sage': 'bg-emerald-500', 'indigo': 'bg-indigo-500', 'lavender': 'bg-violet-500',
+                'rose': 'bg-rose-400', 'sand': 'bg-amber-400', 'slate': 'bg-slate-400',
+                'emerald': 'bg-teal-500', 'purple': 'bg-violet-500', 'amber': 'bg-amber-400'
             };
-            return map[colorId] || 'bg-zinc-500';
+            return map[colorId] || 'bg-slate-400';
+        };
+
+        const LEGACY_ZONE_COLOR_MAP = { emerald: 'teal', purple: 'lavender', amber: 'sand' };
+        const getZoneColorOption = (colorId) => {
+            const normalizedId = LEGACY_ZONE_COLOR_MAP[colorId] || colorId;
+            return ZONE_COLORS.find(c => c.id === normalizedId) || ZONE_COLORS[0];
+        };
+        const getZoneHex = (zone) => zone?.customColor || getZoneColorOption(zone?.colorId).hex;
+        const hexToRgba = (hex, alpha) => {
+            const clean = String(hex || '').replace('#', '');
+            const value = clean.length === 3 ? clean.split('').map(ch => ch + ch).join('') : clean;
+            const number = parseInt(value, 16);
+            if (!Number.isFinite(number)) return `rgba(79, 134, 232, ${alpha})`;
+            return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`;
         };
 
         const INITIAL_APP_STATE = {
@@ -182,8 +466,8 @@
           ],
           zones: [
             { id: 'z1', label: 'Publik', colorId: 'blue' },
-            { id: 'z2', label: 'Semi-Publik', colorId: 'emerald' },
-            { id: 'z3', label: 'Privat', colorId: 'purple' }
+            { id: 'z2', label: 'Semi-Publik', colorId: 'teal' },
+            { id: 'z3', label: 'Privat', colorId: 'lavender' }
           ],
           parkingRules: [
             { id: 'pr1', name: 'Kebutuhan Mobil', vehicleType: 'Mobil', calcMethod: 'ratio', basis: 'gfa', targetZoneIds: [], ratio: 100, areaPerVehicle: 25, targetBuildingIds: [] },
@@ -316,6 +600,8 @@
           const [aiLoadingState, setAiLoadingState] = useState({});
           const [visualMode, setVisualMode] = useState('square');
           const [activeRowId, setActiveRowId] = useState(null);
+          const [showHelpGuide, setShowHelpGuide] = useState(false);
+          const [helpTab, setHelpTab] = useState('mulai');
           const fileInputRef = useRef(null);
 
           // --- AUTO SUGGESTIONS ---
@@ -335,7 +621,7 @@
           // --- HELPER FUNCTIONS ---
           const showAlert = useCallback((message, title = "Informasi") => setDialog({ isOpen: true, title, message, type: 'alert', onConfirm: null }), []);
           const showConfirm = useCallback((message, onConfirm, title = "Konfirmasi") => setDialog({ isOpen: true, title, message, type: 'confirm', onConfirm }), []);
-          const getZoneStyle = (colorId) => ZONE_COLORS.find(c => c.id === colorId) || ZONE_COLORS[0];
+          const getZoneStyle = (colorId) => getZoneColorOption(colorId);
 
           useEffect(() => {
             if (!activeBuildingId && buildings.length > 0) setActiveBuildingId(buildings[0].id);
@@ -368,7 +654,7 @@
               const nettoFloor = rooms.filter(r => r.floorId === f.id).reduce((acc, r) => {
                 const count = safeNum(r.count);
                 const headCount = (r.occupants !== undefined && r.occupants !== '') ? safeNum(r.occupants) : 0;
-                occupantsFloor += headCount;
+                occupantsFloor += headCount * count;
                 return acc + (count * safeNum(r.std));
               }, 0);
               
@@ -400,7 +686,7 @@
                   zBrutoArea += (nettoFloor * safeNum(f.factorValues?.[fac.id])) / 100;
                 });
                 
-                return { id: z.id, name: z.label, area: zNettoArea, brutoArea: zBrutoArea, style: getZoneStyle(z.colorId) };
+                return { id: z.id, name: z.label, area: zNettoArea, brutoArea: zBrutoArea, style: getZoneStyle(z.colorId), colorHex: getZoneHex(z) };
               });
 
               return { ...f, netto: nettoFloor, bruto: brutoFloor, totalMultiplier, occupants: occupantsFloor, zoneBreakdown: fZoneBreakdown };
@@ -432,7 +718,7 @@
                   zBrutoArea += rNetto * (1 + globalMultiplier / 100);
                 });
                 bFloors.forEach(f => { factors.filter(fac => fac.zoneId === z.id).forEach(fac => { zBrutoArea += (f.netto * safeNum(f.factorValues?.[fac.id])) / 100; }); });
-                return { id: z.id, name: z.label, area: zNettoArea, brutoArea: zBrutoArea, style: getZoneStyle(z.colorId) };
+                return { id: z.id, name: z.label, area: zNettoArea, brutoArea: zBrutoArea, style: getZoneStyle(z.colorId), colorHex: getZoneHex(z) };
               });
 
               // PERHITUNGAN PARKIR SPESIFIK PER GEDUNG
@@ -496,7 +782,7 @@
                 brutoArea += rNetto * (1 + globalMultiplier / 100);
               });
               floorDetails.forEach(f => { factors.filter(fac => fac.zoneId === z.id).forEach(fac => { brutoArea += (f.netto * safeNum(f.factorValues?.[fac.id])) / 100; }); });
-              return { id: z.id, name: z.label, area: nettoArea, brutoArea: brutoArea, style: getZoneStyle(z.colorId) };
+              return { id: z.id, name: z.label, area: nettoArea, brutoArea: brutoArea, style: getZoneStyle(z.colorId), colorHex: getZoneHex(z) };
             });
 
             // 2. Calculate Global Parking Stats (Combines Global rules and Building-Specific rules)
@@ -559,7 +845,8 @@
             };
             parkingStats.totalArea = parkingStats.details.reduce((sum, d) => sum + d.area, 0);
             parkingStats.totalCount = parkingStats.details.reduce((sum, d) => sum + d.count, 0);
-            parkingStats.remainingSurfaceArea = lArea - globalFootprintArea;
+            parkingStats.remainingSurfaceArea = lArea - globalFootprintArea - minRequiredKDHArea;
+            parkingStats.parkingAreaBalance = parkingStats.remainingSurfaceArea - parkingStats.totalArea;
 
             return { 
               nettoTotal: globalNettoTotal, brutoTotal: globalBrutoTotal, occupantsTotal: globalOccupantsTotal, footprint: globalFootprintArea, basementFootprint: globalBasementFootprintArea,
@@ -585,14 +872,20 @@
             showConfirm("Hapus gedung beserta seluruh isinya?", () => {
               setAppState(prev => {
                 const remainingFloors = prev.floors.filter(f => f.buildingId !== id); const validFloorIds = remainingFloors.map(f => f.id);
-                return { ...prev, buildings: prev.buildings.filter(b => b.id !== id), floors: remainingFloors, rooms: prev.rooms.filter(r => validFloorIds.includes(r.floorId)) }
+                return {
+                  ...prev,
+                  buildings: prev.buildings.filter(b => b.id !== id),
+                  floors: remainingFloors,
+                  rooms: prev.rooms.filter(r => validFloorIds.includes(r.floorId)),
+                  parkingRules: (prev.parkingRules || []).map(pr => ({ ...pr, targetBuildingIds: (pr.targetBuildingIds || []).filter(bId => bId !== id) }))
+                }
               });
             });
           };
 
           const addFactor = () => {
             const newId = `fac${Date.now()}`;
-            setAppState(prev => ({ ...prev, factors: [...prev.factors, { id: newId, label: 'Faktor Baru', defaultVal: 0, zoneId: '' }], floors: prev.floors.map(f => ({ ...f, factorValues: { ...f.factorValues, [newId]: 0 } })) }));
+            setAppState(prev => ({ ...prev, factors: [...prev.factors, { id: newId, label: 'Persentase Baru', defaultVal: 0, zoneId: '' }], floors: prev.floors.map(f => ({ ...f, factorValues: { ...f.factorValues, [newId]: 0 } })) }));
           };
           const removeFactor = (id) => setFactors(prev => prev.filter(fac => fac.id !== id));
           const updateFactor = (id, field, value) => setFactors(prev => prev.map(fac => fac.id === id ? { ...fac, [field]: value } : fac));
@@ -604,7 +897,20 @@
           };
           const updateFloorFactor = (floorId, factorId, value) => setAppState(prev => ({ ...prev, floors: prev.floors.map(f => f.id === floorId ? { ...f, factorValues: { ...f.factorValues, [factorId]: value } } : f) }));
 
-          const addZone = () => { const newId = `z${Date.now()}`; setZones(prev => [...prev, { id: newId, label: 'Zona Baru', colorId: 'slate' }]); };
+          const addZone = () => {
+            const newId = `z${Date.now()}`;
+            setZones(prev => {
+              const usedColorIds = new Set(prev.map(zone => LEGACY_ZONE_COLOR_MAP[zone.colorId] || zone.colorId));
+              const availableColor = ZONE_COLORS.find(color => !usedColorIds.has(color.id));
+              const nextColor = availableColor || ZONE_COLORS[prev.length % ZONE_COLORS.length];
+              return [...prev, {
+                id: newId,
+                label: 'Zona Baru',
+                colorId: nextColor.id,
+                customColor: ''
+              }];
+            });
+          };
           const removeZone = (id) => {
             if (zones.length <= 1) return;
             setAppState(prev => {
@@ -619,6 +925,7 @@
             });
           };
           const updateZone = (id, field, value) => setZones(prev => prev.map(z => z.id === id ? { ...z, [field]: value } : z));
+          const updateZonePresetColor = (id, colorId) => setZones(prev => prev.map(z => z.id === id ? { ...z, colorId, customColor: '' } : z));
 
           const addParkingRule = () => { const newId = `pr${Date.now()}`; setParkingRules(prev => [...prev, { id: newId, name: 'Aturan Baru', vehicleType: 'Mobil', calcMethod: 'ratio', basis: 'gfa', targetZoneIds: [], ratio: 100, areaPerVehicle: 25, targetBuildingIds: [] }]); };
           const updateParkingRule = (id, field, value) => setParkingRules(prev => prev.map(pr => pr.id === id ? { ...pr, [field]: value } : pr));
@@ -745,7 +1052,7 @@
                 newBuildings.push({ ...bToCopy, id: newBId, name: `${bToCopy.name} (Copy ${i + 1})`, kdbFloorId: bToCopy.kdbFloorId ? floorIdMap[bToCopy.kdbFloorId] : '', ktbFloorId: bToCopy.ktbFloorId ? floorIdMap[bToCopy.ktbFloorId] : '' });
                 newFloors.push(...copiedFloors); newRooms.push(...copiedRooms);
               }
-              return { ...prev, buildings: [...prev.buildings, ...newBuildings], floors: [...prev.floors, ...newRooms], rooms: [...prev.rooms, ...newRooms] };
+              return { ...prev, buildings: [...prev.buildings, ...newBuildings], floors: [...prev.floors, ...newFloors], rooms: [...prev.rooms, ...newRooms] };
             });
             setDuplicateBuildingModal({ isOpen: false, buildingId: null, count: 1 });
           };
@@ -961,7 +1268,12 @@
                   const promptText = currentNote && currentNote.trim() !== '' ? `Perbaiki 1 kalimat catatan gedung ini:\nGedung: ${buildingName}\nCatatan Awal: ${currentNote}` : `Berikan 1 contoh kalimat catatan spesifikasi gedung untuk: ${buildingName}.`;
                   const enhancedNote = await callGeminiAPI(systemInstruction, promptText);
                   if (enhancedNote) updateBuilding(buildingId, 'notes', enhancedNote.replace(/["*]/g, '').trim());
-              } catch (error) { showAlert("Gagal memproses dengan AI. Pastikan internet lancar.", "AI Error"); } 
+              } catch (error) {
+                  const message = error.message === 'GEMINI_API_KEY_MISSING'
+                      ? "Fitur AI belum aktif karena API key Gemini belum diatur."
+                      : "Gagal memproses dengan AI. Pastikan internet lancar.";
+                  showAlert(message, "AI Error");
+              } 
               finally { setAiLoadingState(prev => ({ ...prev, [`building_note_${buildingId}`]: false })); }
           };
 
@@ -970,7 +1282,7 @@
               if (window.self !== window.top) {
                   showConfirm(
                       "Sistem keamanan mode Preview memblokir fitur Print otomatis browser.\n\n" +
-                      "👉 UNTUK PDF VECTOR (Tajam & Bisa diblok): Buka/Save file HTML ini dan jalankan langsung di tab browser Anda (Local File), lalu klik tombol ini lagi atau tekan Ctrl+P.\n\n" +
+                      "Untuk menghasilkan PDF berkualitas tinggi, buka file HTML ini langsung di browser, lalu klik tombol PDF kembali atau tekan Ctrl+P.\n\n" +
                       "Apakah Anda ingin mengunduh PDF versi Gambar (Raster) sebagai alternatif instan saat ini? (Hasil tetap diekspansi dan tidak akan terpotong)",
                       () => {
                           setIsPrinting(true);
@@ -1098,10 +1410,10 @@
                       const image = canvas.toDataURL("image/png");
                       const link = document.createElement('a');
                       link.href = image;
-                      link.download = `${(projectName || 'Laporan_Program_Ruang').replace(/\s+/g, '_')}_Screenshot.png`;
+                      link.download = `${(projectName || 'Laporan_Program_Ruang').replace(/\s+/g, '_')}_Image.png`;
                       link.click();
                       setIsTakingScreenshot(false);
-                      showAlert("Screenshot berhasil disimpan.", "Berhasil");
+                      showAlert("Image berhasil disimpan.", "Berhasil");
                   }).catch(err => {
                       element.style.height = originalElementHeight;
                       document.body.style.height = originalBodyHeight;
@@ -1115,7 +1427,7 @@
                       });
                       console.error("Screenshot failed:", err);
                       setIsTakingScreenshot(false);
-                      showAlert("Terjadi kesalahan saat mengambil screenshot.", "Error");
+                      showAlert("Terjadi kesalahan saat membuat image.", "Error");
                   });
               };
 
@@ -1123,7 +1435,7 @@
                   const script = document.createElement('script');
                   script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
                   script.onload = takeShot;
-                  script.onerror = () => { setIsTakingScreenshot(false); showAlert("Gagal memuat modul Screenshot.", "Error"); };
+                  script.onerror = () => { setIsTakingScreenshot(false); showAlert("Gagal memuat modul Image.", "Error"); };
                   document.body.appendChild(script);
               }
           }, [projectName, showAlert]);
@@ -1172,7 +1484,7 @@
                     wsSummaryData.push([c(`${ruleNameDisplay} (${pr.ruleDesc})`, styleDataText), c(`${pr.basisLabel} (${pr.baseValue.toFixed(1)})`, styleDataText), c(pr.vehicleType, styleDataText), c(pr.count, styleDataNumberBold), c(`${pr.area} m²`, styleDataNumber)]);
                 });
                 wsSummaryData.push([c("TOTAL KEBUTUHAN LAHAN PARKIR", styleBold), c("", emptyBorder), c("", emptyBorder), c("", emptyBorder), c(`${stats.parkingStats.totalArea} m²`, styleDataNumberBold)]);
-                wsSummaryData.push([c("Sisa Lahan Permukaan (Di luar KDB)", styleBold), c("", emptyBorder), c("", emptyBorder), c("", emptyBorder), c(`${stats.parkingStats.remainingSurfaceArea.toFixed(1)} m²`, styleDataNumberBold)]);
+                wsSummaryData.push([c("Sisa Lahan Permukaan (setelah KDB & KDH)", styleBold), c("", emptyBorder), c("", emptyBorder), c("", emptyBorder), c(`${stats.parkingStats.remainingSurfaceArea.toFixed(1)} m²`, styleDataNumberBold)]);
                 
                 const wsSummary = window.XLSX.utils.aoa_to_sheet(wsSummaryData);
                 wsSummary['!cols'] = [ { wch: 35 }, { wch: 25 }, { wch: 15 }, { wch: 15 }, { wch: 18 } ];
@@ -1256,13 +1568,13 @@
 
           // --- REUSABLE COMPONENTS (Mini UI) ---
           const ComplianceBadge = ({ isOk, label, current, limit, unit = "", subText = "" }) => (
-            <div className={`p-4 rounded-md border flex flex-col h-full transition-all print:break-inside-avoid ${isOk ? 'bg-emerald-50/50 border-emerald-200 text-emerald-800' : 'bg-rose-50/50 border-rose-200 text-rose-800'}`}>
+            <div className={`p-5 rounded-2xl border flex flex-col h-full transition-all shadow-sm print:break-inside-avoid ${isOk ? 'bg-white/90 border-pink-100 text-[#4d303a]' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">{label}</span>
-                {isOk && CheckCircle2 ? <CheckCircle2 className="w-4 h-4" /> : AlertTriangle ? <AlertTriangle className="w-4 h-4" /> : null}
+                <span className={`text-[10px] font-black uppercase tracking-wider ${isOk ? 'text-[#857278]' : 'text-rose-600'}`}>{label}</span>
+                {isOk && CheckCircle2 ? <CheckCircle2 className="w-4 h-4 text-[#C20B72]" /> : AlertTriangle ? <AlertTriangle className="w-4 h-4" /> : null}
               </div>
               <div className="flex items-baseline gap-1">
-                <span className="text-xl font-black font-mono">{current.toFixed(2)}</span>
+                <span className={`text-2xl font-black font-mono ${isOk ? 'text-[#C20B72]' : ''}`}>{current.toFixed(2)}</span>
                 <span className="text-[10px] font-bold opacity-60">/ {limit} {unit}</span>
               </div>
               <div className="mt-auto pt-2">
@@ -1273,9 +1585,10 @@
 
           const activeBuildingFloors = floors.filter(f => f.buildingId === activeBuildingId);
           const activeBuilding = buildings.find(b => b.id === activeBuildingId);
+          const activeBuildingStats = stats.buildingDetails.find(b => b.id === activeBuildingId);
 
           return (
-            <div className="min-h-screen flex flex-col">
+            <div className="min-h-screen flex flex-col app-shell">
               <input type="file" accept=".json" ref={fileInputRef} onChange={handleLoadProject} className="hidden" aria-hidden="true" />
 
               {/* GLOBAL DATALIST UNTUK AUTO-SUGGESTIONS */}
@@ -1287,27 +1600,27 @@
               </datalist>
 
               {/* HEADER / NAVBAR */}
-              <header className="bg-white border-b border-zinc-200 sticky top-0 z-40 px-4 py-3 md:px-8 shadow-sm print:hidden">
+              <header className="bg-white/86 backdrop-blur-xl border-b border-pink-100 sticky top-0 z-40 px-4 py-3 md:px-8 shadow-sm print:hidden">
                 <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="bg-zinc-800 p-2 rounded-md text-white shadow-sm">
+                    <div className="bg-[#C20B72] p-2 rounded-md text-white shadow-sm">
                       {Building2 && <Building2 className="w-5 h-5" />}
                     </div>
                     <div>
-                      <h1 className="text-lg font-black text-zinc-900 tracking-tight">Schematic Space Planner</h1>
-                      <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Intensitas Lahan & Program Ruang</p>
+                      <h1 className="text-lg font-black text-zinc-950 tracking-tight">Schematic Space Planner</h1>
+                      <p className="text-[10px] text-[#857278] font-bold uppercase tracking-widest">Intensitas Lahan & Program Ruang</p>
                     </div>
                   </div>
                   
-                  <nav aria-label="Main Navigation" className="flex items-center gap-4 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-                    <div className="flex items-center gap-2 border-r border-zinc-200 pr-4 relative">
-                      <button type="button" onClick={handleNewProject} title="Buat Proyek Baru" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-zinc-600 hover:bg-rose-50 hover:text-rose-600 transition-colors">
+                  <nav aria-label="Main Navigation" className="relative flex items-center gap-4 overflow-x-auto overflow-y-visible md:overflow-visible w-full md:w-auto pb-1 md:pb-0">
+                    <div className="flex items-center gap-2 border-r border-pink-100 pr-4 relative">
+                      <button type="button" onClick={handleNewProject} title="Buat Proyek Baru" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors">
                         {FilePlus && <FilePlus className="w-4 h-4" />} Baru
                       </button>
-                      <button type="button" onClick={() => fileInputRef.current.click()} title="Buka Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-zinc-600 hover:bg-zinc-100 hover:text-blue-600 transition-colors">
+                      <button type="button" onClick={() => fileInputRef.current.click()} title="Buka Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors">
                         {FolderOpen && <FolderOpen className="w-4 h-4" />} Buka
                       </button>
-                      <button type="button" onClick={handleSaveProject} title="Simpan Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-zinc-600 hover:bg-zinc-100 hover:text-blue-600 transition-colors">
+                      <button type="button" onClick={handleSaveProject} title="Simpan Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors">
                         {Save && <Save className="w-4 h-4" />} Simpan
                       </button>
                       <span className={`absolute -bottom-3 right-4 text-[8px] font-bold text-emerald-500 transition-opacity duration-500 ${isAutosaving ? 'opacity-100' : 'opacity-0'}`}>
@@ -1315,25 +1628,111 @@
                       </span>
                     </div>
                     
-                    <div className="flex items-center gap-1 border-r border-zinc-200 pr-4">
-                      <button type="button" onClick={undo} disabled={!canUndo} className={`p-1.5 rounded-md transition-colors ${canUndo ? 'text-zinc-700 hover:bg-zinc-100 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Undo (Ctrl+Z)">{Undo2 && <Undo2 className="w-4 h-4" />}</button>
-                      <button type="button" onClick={redo} disabled={!canRedo} className={`p-1.5 rounded-md transition-colors ${canRedo ? 'text-zinc-700 hover:bg-zinc-100 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Redo (Ctrl+Y)">{Redo2 && <Redo2 className="w-4 h-4" />}</button>
+                    <div className="flex items-center gap-1 border-r border-pink-100 pr-4">
+                      <button type="button" onClick={undo} disabled={!canUndo} className={`p-1.5 rounded-md transition-colors ${canUndo ? 'text-[#4d303a] hover:bg-pink-50 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Undo (Ctrl+Z)">{Undo2 && <Undo2 className="w-4 h-4" />}</button>
+                      <button type="button" onClick={redo} disabled={!canRedo} className={`p-1.5 rounded-md transition-colors ${canRedo ? 'text-[#4d303a] hover:bg-pink-50 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Redo (Ctrl+Y)">{Redo2 && <Redo2 className="w-4 h-4" />}</button>
+                    </div>
+
+                    <div className="relative flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => setShowHelpGuide(prev => !prev)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors"
+                        title="Panduan singkat penggunaan"
+                      >
+                        <span>How to ?</span>
+                        {showHelpGuide ? (ChevronDown && <ChevronDown className="w-3.5 h-3.5" />) : (ChevronRight && <ChevronRight className="w-3.5 h-3.5" />)}
+                      </button>
+
+                      {showHelpGuide && (
+                        <div className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-xl border border-pink-100 rounded-2xl shadow-xl p-4">
+                          <div className="flex flex-wrap gap-2 mb-3">
+                            {[
+                              { id: 'mulai', label: 'Mulai' },
+                              { id: 'rancang', label: 'Rancang' },
+                              { id: 'parkir', label: 'Parkir' },
+                              { id: 'laporan', label: 'Laporan' },
+                            ].map(item => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => setHelpTab(item.id)}
+                                className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors ${helpTab === item.id ? 'bg-blue-600 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'}`}
+                              >
+                                {item.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-3">
+                            {helpTab === 'mulai' && (
+                              <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+                                <p><strong className="text-zinc-900">1.</strong> Isi nama proyek, lokasi, dan parameter lahan.</p>
+                                <p><strong className="text-zinc-900">2.</strong> Tambahkan gedung dan tentukan lantai acuan footprint.</p>
+                                <p><strong className="text-zinc-900">3.</strong> Atur zoning dan persentase zona sebelum mengisi ruang.</p>
+                              </div>
+                            )}
+
+                            {helpTab === 'rancang' && (
+                              <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+                                <p><strong className="text-zinc-900">1.</strong> Pilih gedung aktif lalu isi daftar ruang per lantai.</p>
+                                <p><strong className="text-zinc-900">2.</strong> Luas netto akan dihitung menjadi bruto oleh sistem.</p>
+                                <p><strong className="text-zinc-900">3.</strong> Pantau KDB, KTB, KLB, dan total GFA di dashboard.</p>
+                              </div>
+                            )}
+
+                            {helpTab === 'parkir' && (
+                              <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+                                <p><strong className="text-zinc-900">1.</strong> Tambahkan aturan parkir berdasarkan GFA, zona, atau penghuni.</p>
+                                <p><strong className="text-zinc-900">2.</strong> Aturan bisa global kawasan atau per gedung tertentu.</p>
+                                <p><strong className="text-zinc-900">3.</strong> Baca hasil unit dan estimasi luas parkir di panel kanan.</p>
+                              </div>
+                            )}
+
+                            {helpTab === 'laporan' && (
+                              <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+                                <p><strong className="text-zinc-900">1.</strong> Buka tab Laporan untuk melihat rekap keseluruhan.</p>
+                                <p><strong className="text-zinc-900">2.</strong> Export tersedia untuk Excel, Image, PDF, dan JSON proyek.</p>
+                                <p><strong className="text-zinc-900">3.</strong> Gunakan file JSON kalau ingin lanjut revisi nanti.</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     
-                    <div className="flex bg-zinc-100 p-1 rounded-lg shrink-0 border border-zinc-200/50">
-                      <button type="button" onClick={() => setActiveTab('input')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${activeTab === 'input' ? 'bg-white text-blue-700 shadow-sm border border-zinc-200/50' : 'text-zinc-500 hover:text-zinc-700'}`}>Rancangan</button>
-                      <button type="button" onClick={() => setActiveTab('parking')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'parking' ? 'bg-white text-blue-700 shadow-sm border border-zinc-200/50' : 'text-zinc-500 hover:text-zinc-700'}`}>{Car && <Car className="w-3.5 h-3.5" />} Parkir</button>
-                      <button type="button" onClick={() => setActiveTab('visual')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'visual' ? 'bg-white text-blue-700 shadow-sm border border-zinc-200/50' : 'text-zinc-500 hover:text-zinc-700'}`}>{Layout && <Layout className="w-3.5 h-3.5" />} Visual</button>
-                      <button type="button" onClick={() => setActiveTab('report')} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all ${activeTab === 'report' ? 'bg-white text-blue-700 shadow-sm border border-zinc-200/50' : 'text-zinc-500 hover:text-zinc-700'}`}>Laporan</button>
-                    </div>
                   </nav>
                 </div>
               </header>
 
               <main id="printable-report" className="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 print:p-0 print:max-w-none">
+
+                <section className="sticky top-[64px] z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-1.5 mb-5 bg-[#fff7fb]/95 backdrop-blur border-b border-pink-100 print:hidden" aria-label="Alur Kerja">
+                  <div className="bg-white border border-zinc-200 rounded-md shadow-sm overflow-hidden">
+                    <div className="grid grid-cols-2 md:grid-cols-4">
+                      {[
+                        { id: 'input', step: '01', title: 'Rancang', desc: 'Gedung, lantai, ruang' },
+                        { id: 'parking', step: '02', title: 'Parkir', desc: 'Aturan dan kapasitas' },
+                        { id: 'visual', step: '03', title: 'Outline', desc: 'Bentuk dan dimensi' },
+                        { id: 'report', step: '04', title: 'Laporan', desc: 'Rekap dan export' },
+                      ].map(item => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveTab(item.id)}
+                          className={`text-left px-4 py-2 border-b md:border-b-0 md:border-r last:border-r-0 border-zinc-100 transition-colors ${activeTab === item.id ? 'bg-zinc-900 text-white' : 'bg-white hover:bg-zinc-50 text-zinc-700'}`}
+                        >
+                          <div className={`text-[8px] font-black tracking-widest mb-0.5 ${activeTab === item.id ? 'text-blue-300' : 'text-zinc-400'}`}>{item.step}</div>
+                          <div className="text-xs font-black uppercase tracking-wide">{item.title}</div>
+                          <div className={`text-[9px] font-bold mt-0.5 leading-tight ${activeTab === item.id ? 'text-zinc-300' : 'text-zinc-400'}`}>{item.desc}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
                 
                 {/* PROJECT HEADER SECTION */}
-                <section className={`mb-6 border-b-2 pb-4 flex flex-col md:flex-row md:items-start justify-between gap-4 ${(activeTab === 'report' || activeTab === 'parking' || activeTab === 'visual') ? 'border-zinc-900' : 'border-zinc-200'}`}>
+                <section className="mb-6 glass-panel rounded-2xl border p-5 md:p-6 flex flex-col md:flex-row md:items-start justify-between gap-4 shadow-sm">
                   <div className="flex-1 w-full relative group">
                     {activeTab === 'input' ? (
                       <>
@@ -1343,7 +1742,7 @@
                             value={projectName} 
                             onChange={(e) => setProjectName(e.target.value)} 
                             placeholder="NAMA PROYEK MASTERPLAN..." 
-                            className="w-full bg-transparent border-b-2 border-transparent hover:border-zinc-300 focus:border-blue-600 text-3xl font-black uppercase text-zinc-900 placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
+                            className="w-full bg-transparent border-b-2 border-transparent hover:border-pink-200 focus:border-[#C20B72] text-3xl font-black uppercase text-zinc-950 placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
                           />
                         </div>
                         <div className="flex items-center gap-2 mt-1">
@@ -1353,20 +1752,20 @@
                             value={projectLocation} 
                             onChange={(e) => setProjectLocation(e.target.value)} 
                             placeholder="Lokasi Proyek..." 
-                            className="w-full bg-transparent border-b-2 border-transparent hover:border-zinc-300 focus:border-blue-600 text-sm font-bold text-zinc-500 uppercase tracking-widest placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
+                            className="w-full bg-transparent border-b-2 border-transparent hover:border-pink-200 focus:border-[#C20B72] text-sm font-bold text-[#857278] uppercase tracking-widest placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
                           />
                         </div>
                       </>
                     ) : (
                       <>
                         <div className="relative">
-                          <div className="w-full bg-transparent border-b-2 border-transparent text-3xl font-black uppercase text-zinc-900 p-0 pb-1">
+                          <div className="w-full bg-transparent border-b-2 border-transparent text-3xl font-black uppercase text-zinc-950 p-0 pb-1">
                             {projectName || 'Laporan Masterplan'}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-1">
-                          {MapPin && <MapPin className="w-4 h-4 text-zinc-500 shrink-0" />}
-                          <div className="w-full bg-transparent border-b-2 border-transparent text-sm font-bold text-zinc-500 uppercase tracking-widest p-0 pb-1">
+                          {MapPin && <MapPin className="w-4 h-4 text-[#857278] shrink-0" />}
+                          <div className="w-full bg-transparent border-b-2 border-transparent text-sm font-bold text-[#857278] uppercase tracking-widest p-0 pb-1">
                             {projectLocation || 'Lokasi Belum Ditentukan'}
                           </div>
                         </div>
@@ -1383,11 +1782,11 @@
                       )}
                       
                       <button type="button" onClick={handleScreenshot} disabled={isTakingScreenshot} className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm ${isTakingScreenshot ? 'bg-blue-400 text-white cursor-wait' : 'bg-white text-blue-700 border border-blue-200 hover:bg-blue-50'}`}>
-                        {Camera && <Camera className={`w-4 h-4 ${isTakingScreenshot ? 'animate-pulse' : ''}`} />} {isTakingScreenshot ? 'Memproses...' : 'Screenshot (PNG)'}
+                        {Camera && <Camera className={`w-4 h-4 ${isTakingScreenshot ? 'animate-pulse' : ''}`} />} {isTakingScreenshot ? 'Memproses...' : 'Image'}
                       </button>
 
                       <button type="button" onClick={handlePrintPDF} disabled={isPrinting} className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm ${isPrinting ? 'bg-zinc-400 text-white cursor-wait' : 'bg-zinc-800 text-white hover:bg-zinc-900'}`}>
-                        {Printer && <Printer className={`w-4 h-4 ${isPrinting ? 'animate-pulse' : ''}`} />} {isPrinting ? 'Memproses...' : 'Cetak PDF (Vector)'}
+                        {Printer && <Printer className={`w-4 h-4 ${isPrinting ? 'animate-pulse' : ''}`} />} {isPrinting ? 'Memproses...' : 'PDF'}
                       </button>
                     </div>
                   )}
@@ -1440,7 +1839,7 @@
                             <div className="h-full p-6 rounded-xl border bg-white border-zinc-200 shadow-sm flex flex-col justify-between print:break-inside-avoid">
                                 <div>
                                     <div className="flex items-start justify-between mb-6">
-                                        <span className="text-xs font-black uppercase tracking-widest text-zinc-500">Sisa Lahan Permukaan</span>
+                                        <span className="text-xs font-black uppercase tracking-widest text-zinc-500">Sisa Lahan Setelah KDH</span>
                                         <div className="p-2 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-500">
                                             {LandPlot && <LandPlot className="w-6 h-6" />}
                                         </div>
@@ -1450,7 +1849,7 @@
                                         {stats.parkingStats.remainingSurfaceArea.toFixed(1)} <span className="text-xl font-bold font-sans uppercase tracking-widest text-zinc-400">m²</span>
                                     </div>
                                     <div className="text-sm font-bold text-zinc-500">
-                                        Luas Lahan ({landArea}) - Footprint KDB ({stats.footprint.toFixed(1)})
+                                        Luas Lahan ({landArea}) - Footprint KDB ({stats.footprint.toFixed(1)}) - Min. KDH ({stats.minRequiredKDHArea.toFixed(1)})
                                     </div>
                                 </div>
                                 
@@ -1463,7 +1862,7 @@
                                     ) : (
                                         <div className="text-xs font-bold text-emerald-600 flex gap-2 items-start">
                                             {CheckCircle2 && <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />}
-                                            <p>Lahan cukup menampung parkir <span className="opacity-70 font-medium italic">(belum termasuk desain hardscape & softscape)</span>.</p>
+                                            <p>Lahan cukup menampung parkir setelah alokasi minimum KDH <span className="opacity-70 font-medium italic">(belum termasuk desain hardscape detail)</span>.</p>
                                         </div>
                                     )}
                                 </div>
@@ -1629,32 +2028,32 @@
                                             </div>
 
                                             {/* Kolom Kanan: Output Kalkulasi */}
-                                            <div className="w-full lg:w-64 bg-zinc-900 rounded-lg p-5 text-white flex flex-col justify-center relative overflow-hidden">
+                                            <div className="w-full lg:w-64 bg-gradient-to-br from-[#8f0f78] to-[#4f2bd6] rounded-lg p-5 text-white flex flex-col justify-center relative overflow-hidden">
                                                 <div className="absolute -right-4 -bottom-4 opacity-5 print:hidden">
                                                     {ParkingCircle ? <ParkingCircle className="w-32 h-32" /> : <Car className="w-32 h-32" />}
                                                 </div>
                                                 
                                                 <div className="relative z-10">
-                                                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                                                    <div className="text-[10px] font-black text-white/80 uppercase tracking-widest mb-1 flex items-center gap-1">
                                                         Hasil: {rule.name}
                                                     </div>
-                                                    <div className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-zinc-300 mb-3 inline-block font-medium border border-white/5 truncate max-w-full" title={`Terapkan: ${statDetail ? statDetail.targetBuildingNames : 'Kawasan'}`}>
+                                                    <div className="text-[9px] bg-white/16 px-1.5 py-0.5 rounded text-white/90 mb-3 inline-block font-bold border border-white/20 truncate max-w-full" title={`Terapkan: ${statDetail ? statDetail.targetBuildingNames : 'Kawasan'}`}>
                                                         Terapkan: {statDetail ? statDetail.targetBuildingNames : 'Kawasan'}
                                                     </div>
 
                                                     <div className="flex items-baseline gap-2 mb-4">
-                                                        <span className="text-4xl font-black font-mono text-emerald-400">{statDetail ? statDetail.count : 0}</span>
-                                                        <span className="text-sm font-bold uppercase tracking-wider text-zinc-300">{rule.vehicleType}</span>
+                                                        <span className="text-4xl font-black font-mono text-white drop-shadow-sm">{statDetail ? statDetail.count : 0}</span>
+                                                        <span className="text-sm font-black uppercase tracking-wider text-white/90">{rule.vehicleType}</span>
                                                     </div>
                                                     
-                                                    <div className="space-y-1.5 border-t border-zinc-700 pt-3">
+                                                    <div className="space-y-1.5 border-t border-white/24 pt-3">
                                                         <div className="flex justify-between text-xs">
-                                                            <span className="text-zinc-400 truncate mr-2" title={statDetail ? statDetail.basisLabel : '-'}>Basis ({statDetail ? statDetail.basisLabel : '-'})</span>
-                                                            <span className="font-bold font-mono shrink-0">{statDetail ? statDetail.baseValue.toLocaleString('id-ID') : 0}</span>
+                                                            <span className="text-white/78 truncate mr-2" title={statDetail ? statDetail.basisLabel : '-'}>Basis ({statDetail ? statDetail.basisLabel : '-'})</span>
+                                                            <span className="font-black font-mono text-white shrink-0">{statDetail ? statDetail.baseValue.toLocaleString('id-ID') : 0}</span>
                                                         </div>
                                                         <div className="flex justify-between text-xs">
-                                                            <span className="text-zinc-400">Butuh Area Parkir</span>
-                                                            <span className="font-bold font-mono text-blue-300">{statDetail ? statDetail.area.toLocaleString('id-ID') : 0} m²</span>
+                                                            <span className="text-white/78">Butuh Area Parkir</span>
+                                                            <span className="font-black font-mono text-white">{statDetail ? statDetail.area.toLocaleString('id-ID') : 0} m²</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1682,13 +2081,13 @@
                       <ComplianceBadge label="KDB Kawasan" isOk={stats.currentKDB <= (Number(kdbLimit)||0)} current={stats.currentKDB} limit={kdbLimit} unit="%" subText={<><div className="mb-0.5">Terdesain: {stats.footprint.toFixed(1)} m²</div><div>Maks: {stats.maxAllowedKDBArea.toFixed(1)} m²</div></>} />
                       <ComplianceBadge label="KTB Kawasan" isOk={stats.currentKTB <= (Number(ktbLimit)||0)} current={stats.currentKTB} limit={ktbLimit} unit="%" subText={<><div className="mb-0.5">Terdesain: {stats.basementFootprint.toFixed(1)} m²</div><div>Maks: {stats.maxAllowedKTBArea.toFixed(1)} m²</div></>} />
                       
-                      <div className="p-4 rounded-md border flex flex-col h-full transition-all bg-emerald-50/50 border-emerald-200 text-emerald-800 print:break-inside-avoid">
+                      <div className="p-5 rounded-2xl border flex flex-col h-full transition-all bg-white/90 border-pink-100 text-[#4d303a] shadow-sm print:break-inside-avoid">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">KDH (Area Hijau)</span>
-                          {Info && <Info className="w-4 h-4" />}
+                          <span className="text-[10px] font-black uppercase tracking-wider text-[#857278]">KDH (Area Hijau)</span>
+                          {Info && <Info className="w-4 h-4 text-[#C20B72]" />}
                         </div>
                         <div className="flex items-baseline gap-1">
-                          <span className="text-xl font-black font-mono">{kdhLimit}</span>
+                          <span className="text-2xl font-black font-mono text-[#C20B72]">{kdhLimit}</span>
                           <span className="text-[10px] font-bold opacity-60">% MIN</span>
                         </div>
                         <div className="mt-auto pt-2">
@@ -1698,7 +2097,7 @@
 
                       <ComplianceBadge label="KLB (FAR) Kawasan" isOk={stats.currentKLB <= (Number(klbLimit)||0)} current={stats.currentKLB} limit={klbLimit} subText={<><div className="mb-0.5">Terdesain: {stats.brutoTotal.toFixed(1)} m²</div><div>Maks: {stats.maxAllowedKLBArea.toFixed(1)} m²</div></>} />
                       
-                      <div className="bg-zinc-900 p-4 rounded-md text-white flex flex-col h-full shadow-sm col-span-2 print:break-inside-avoid print:flex-1">
+                      <div className="bg-gradient-to-br from-[#C20B72] to-[#EC4899] p-5 rounded-2xl text-white flex flex-col h-full shadow-sm col-span-2 print:break-inside-avoid print:flex-1">
                         <div className="flex items-center justify-between opacity-70 mb-2">
                           <span className="text-[10px] font-bold uppercase tracking-wider">TOTAL TERDESAIN</span>
                           {FileText && <FileText className="w-4 h-4 print:hidden" />}
@@ -1722,10 +2121,10 @@
                 {activeTab === 'input' && (
                   <div className="space-y-6">
                     
-                    <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden transition-all">
+                    <div className="glass-panel rounded-2xl border shadow-sm overflow-hidden transition-all">
                       <button type="button" 
                         onClick={() => setShowProjectParams(!showProjectParams)} 
-                        className={`w-full flex items-center justify-between p-4 bg-zinc-50 hover:bg-zinc-100 transition-colors ${showProjectParams ? 'border-b border-zinc-200' : ''}`}
+                        className={`w-full flex items-center justify-between p-4 bg-white/70 hover:bg-pink-50/70 transition-colors ${showProjectParams ? 'border-b border-pink-100' : ''}`}
                       >
                         <div className="flex items-center gap-2 text-sm font-bold text-zinc-800">
                           {LandPlot && <LandPlot className="w-4 h-4 text-zinc-500" />} 
@@ -1782,22 +2181,22 @@
                     </div>
 
                     <div className="flex gap-2 flex-wrap items-center">
-                      <button type="button" onClick={() => setShowFactorManager(!showFactorManager)} className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold transition-all ${showFactorManager ? 'bg-zinc-800 text-white border border-zinc-800' : 'bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-50 shadow-sm'}`}>{SlidersHorizontal && <SlidersHorizontal className="w-3.5 h-3.5" />} Atur Faktor Pengali</button>
-                      <button type="button" onClick={() => setShowZoneManager(!showZoneManager)} className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-bold transition-all ${showZoneManager ? 'bg-zinc-800 text-white border border-zinc-800' : 'bg-white text-zinc-700 border border-zinc-200 hover:bg-zinc-50 shadow-sm'}`}>{Palette && <Palette className="w-3.5 h-3.5" />} Atur Zoning & Warna</button>
+                      <button type="button" onClick={() => setShowFactorManager(!showFactorManager)} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${showFactorManager ? 'bg-[#C20B72] text-white border border-[#C20B72]' : 'bg-white/90 text-[#4d303a] border border-pink-100 hover:bg-pink-50 shadow-sm'}`}>{SlidersHorizontal && <SlidersHorizontal className="w-3.5 h-3.5" />} Atur Persentase Zona</button>
+                      <button type="button" onClick={() => setShowZoneManager(!showZoneManager)} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${showZoneManager ? 'bg-[#C20B72] text-white border border-[#C20B72]' : 'bg-white/90 text-[#4d303a] border border-pink-100 hover:bg-pink-50 shadow-sm'}`}>{Palette && <Palette className="w-3.5 h-3.5" />} Atur Zoning & Warna</button>
                     </div>
 
                     {/* MANAGERS SECTIONS */}
                     {showFactorManager && (
                       <section className="bg-white p-5 rounded-xl border-2 border-zinc-200 shadow-sm animate-in zoom-in-95 duration-200">
                         <div className="flex justify-between items-center mb-4">
-                          <h3 className="font-bold text-zinc-800 text-sm flex items-center gap-2">{SlidersHorizontal && <SlidersHorizontal className="w-4 h-4 text-zinc-500" />} Manajemen Faktor Pengali Global</h3>
-                          <button type="button" onClick={addFactor} className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">{PlusCircle && <PlusCircle className="w-3 h-3" />} Tambah Faktor</button>
+                          <h3 className="font-bold text-zinc-800 text-sm flex items-center gap-2">{SlidersHorizontal && <SlidersHorizontal className="w-4 h-4 text-zinc-500" />} Manajemen Persentase Zona</h3>
+                          <button type="button" onClick={addFactor} className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">{PlusCircle && <PlusCircle className="w-3 h-3" />} Tambah Persentase</button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {factors.map(fac => (
                             <div key={fac.id} className="p-4 rounded-lg border border-zinc-200 bg-zinc-50 flex flex-col gap-3">
                               <div className="flex items-center justify-between">
-                                <input type="text" value={fac.label} onChange={(e) => updateFactor(fac.id, 'label', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-3 py-1.5 text-sm font-bold focus:ring-1 focus:ring-blue-400 w-full mr-2 text-zinc-700 outline-none" placeholder="Nama Faktor" />
+                                <input type="text" value={fac.label} onChange={(e) => updateFactor(fac.id, 'label', e.target.value)} className="bg-white border border-zinc-200 rounded-md px-3 py-1.5 text-sm font-bold focus:ring-1 focus:ring-blue-400 w-full mr-2 text-zinc-700 outline-none" placeholder="Nama Persentase" />
                                 <button type="button" onClick={() => removeFactor(fac.id)} className="text-zinc-400 hover:text-rose-500 p-1.5 bg-white rounded-md border border-zinc-200 transition-colors shadow-sm">{X && <X className="w-3.5 h-3.5" />}</button>
                               </div>
                               <div className="flex flex-col gap-2">
@@ -1833,15 +2232,36 @@
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3">
                           {zones.map(z => (
-                            <div key={z.id} className={`p-3 rounded-lg border flex flex-col gap-2 ${getZoneStyle(z.colorId).color.split(' ')[0]} bg-opacity-30`}>
+                            <div
+                              key={z.id}
+                              className="p-3 rounded-lg border flex flex-col gap-2"
+                              style={{ backgroundColor: hexToRgba(getZoneHex(z), 0.12), borderColor: hexToRgba(getZoneHex(z), 0.3) }}
+                            >
                               <div className="flex items-center justify-between">
                                 <input type="text" value={z.label} onChange={(e) => updateZone(z.id, 'label', e.target.value)} className="bg-white/70 border-none rounded px-2 py-1 text-xs font-bold text-zinc-800 w-full mr-2 outline-none focus:ring-1 focus:ring-black/20" />
                                 <button type="button" onClick={() => removeZone(z.id)} className="text-black/40 hover:text-rose-600">{X && <X className="w-3.5 h-3.5" />}</button>
                               </div>
-                              <div className="flex flex-wrap gap-1 mt-1">
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                 {ZONE_COLORS.map(c => (
-                                  <button type="button" key={c.id} onClick={() => updateZone(z.id, 'colorId', c.id)} className={`w-4 h-4 rounded-full border-2 ${c.color.split(' ')[0]} ${z.colorId === c.id ? 'border-zinc-800 scale-110' : 'border-transparent hover:border-black/20'} transition-all`} title={c.id} />
+                                  <button
+                                    type="button"
+                                    key={c.id}
+                                    onClick={() => updateZonePresetColor(z.id, c.id)}
+                                    className={`w-4 h-4 rounded-full border-2 transition-all ${!z.customColor && getZoneStyle(z.colorId).id === c.id ? 'border-zinc-800 scale-110' : 'border-white hover:border-zinc-400'}`}
+                                    style={{ backgroundColor: c.hex }}
+                                    title={c.label}
+                                  />
                                 ))}
+                                <label className={`relative w-5 h-5 rounded-full border-2 overflow-hidden cursor-pointer transition-all ${z.customColor ? 'border-zinc-800 scale-110' : 'border-white hover:border-zinc-400'}`} title="Pilih warna kustom">
+                                  <span className="absolute inset-0" style={{ background: z.customColor || 'conic-gradient(#4F86E8, #55B8AC, #9A87C7, #C98298, #4F86E8)' }}></span>
+                                  <input
+                                    type="color"
+                                    value={z.customColor || getZoneHex(z)}
+                                    onChange={(e) => updateZone(z.id, 'customColor', e.target.value)}
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    aria-label={`Warna kustom ${z.label}`}
+                                  />
+                                </label>
                               </div>
                             </div>
                           ))}
@@ -1888,6 +2308,20 @@
                       {/* EDITOR GEDUNG AKTIF */}
                       {activeBuilding && (
                           <article className="bg-white p-4 md:p-6 rounded-b-xl border border-t-0 border-zinc-300 mb-8 animate-in fade-in shadow-sm min-h-[50vh]">
+                              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
+                                {[
+                                  { label: 'GFA Gedung', value: `${(activeBuildingStats?.bruto || 0).toFixed(1)} m2` },
+                                  { label: 'Netto', value: `${(activeBuildingStats?.netto || 0).toFixed(1)} m2` },
+                                  { label: 'Penghuni', value: `${activeBuildingStats?.occupants || 0} org` },
+                                  { label: 'Tinggi', value: `${(activeBuildingStats?.heightAbove || 0).toFixed(1)} m` },
+                                  { label: 'Basement', value: `${(activeBuildingStats?.depthBelow || 0).toFixed(1)} m` },
+                                ].map(item => (
+                                  <div key={item.label} className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2">
+                                    <div className="text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1">{item.label}</div>
+                                    <div className="text-sm font-black font-mono text-zinc-800">{item.value}</div>
+                                  </div>
+                                ))}
+                              </div>
                               
                               <div className="flex justify-between items-center mb-5 pb-4 border-b border-zinc-100 px-1">
                                  <div className="text-xs font-black text-zinc-800 uppercase tracking-widest flex items-center gap-2">
@@ -1943,11 +2377,12 @@
                                           <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest block">Catatan / Spesifikasi Gedung (Opsional)</label>
                                           <button type="button" 
                                               onClick={() => handleEnhanceBuildingNote(activeBuilding.id, activeBuilding.name, activeBuilding.notes)}
-                                              disabled={aiLoadingState[`building_note_${activeBuilding.id}`]}
+                                              disabled={aiLoadingState[`building_note_${activeBuilding.id}`] || !apiKey?.trim()}
+                                              title={!apiKey?.trim() ? "API key Gemini belum diatur" : "Percantik catatan dengan AI"}
                                               className="flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 disabled:opacity-50 transition-colors"
                                           >
                                               {aiLoadingState[`building_note_${activeBuilding.id}`] ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                                              {aiLoadingState[`building_note_${activeBuilding.id}`] ? 'Memproses...' : 'Percantik AI'}
+                                              {aiLoadingState[`building_note_${activeBuilding.id}`] ? 'Memproses...' : !apiKey?.trim() ? 'AI nonaktif' : 'Percantik AI'}
                                           </button>
                                       </div>
                                       <textarea 
@@ -2123,7 +2558,8 @@
                                                                 onChange={(e) => updateRoom(room.id, 'zoneId', e.target.value)} 
                                                                 onFocus={() => setActiveRowId(room.id)}
                                                                 onKeyDown={(e) => handleRoomGridNav(e, f.id, room.id, 'zone')}
-                                                                className={`text-[9px] font-bold rounded px-1.5 py-1 border border-transparent cursor-pointer w-full focus:ring-1 focus:ring-blue-400 outline-none ${getZoneStyle(z.colorId).color}`}
+                                                                className="text-[9px] font-bold text-slate-700 rounded px-1.5 py-1 border cursor-pointer w-full focus:ring-1 focus:ring-blue-400 outline-none"
+                                                                style={{ backgroundColor: hexToRgba(getZoneHex(z), 0.14), borderColor: hexToRgba(getZoneHex(z), 0.28) }}
                                                             >
                                                                 {zones.map(z => (<option key={z.id} value={z.id}>{z.label}</option>))}
                                                             </select>
@@ -2406,7 +2842,7 @@
                                                     </td>
                                                 )}
                                                 <td className="py-2.5 px-4 font-bold text-zinc-700 border-x border-zinc-300 print:border-zinc-300 print:text-black">{room.label}</td>
-                                                <td className="py-2.5 px-4 text-center border-x border-zinc-300 print:border-zinc-300"><span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase print:border print:border-zinc-400 print:bg-transparent print:text-black ${getZoneStyle(z.colorId).color}`}>{z.label}</span></td>
+                                                <td className="py-2.5 px-4 text-center border-x border-zinc-300 print:border-zinc-300"><span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase text-slate-700 border print:border-zinc-400 print:bg-transparent print:text-black" style={{ backgroundColor: hexToRgba(getZoneHex(z), 0.14), borderColor: hexToRgba(getZoneHex(z), 0.28) }}>{z.label}</span></td>
                                                 <td className="py-2.5 px-4 text-center font-mono border-x border-zinc-300 print:border-zinc-300">{room.count}</td>
                                                 <td className="py-2.5 px-4 text-center font-mono font-black border-x border-zinc-300 print:border-zinc-300">{((Number(room.count) || 0) * (Number(room.std) || 0)).toFixed(1)}</td>
                                                 <td className="py-2.5 px-4 text-center font-mono text-zinc-600 border-x border-zinc-300 print:border-zinc-300 print:text-black">{room.occupants || '-'}</td>
@@ -2499,8 +2935,8 @@
                                 <p className="text-xs text-zinc-500 mt-1 pl-7">Aproksimasi ukuran bangunan untuk tiap lantai berdasarkan GFA.</p>
                             </div>
                             <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-lg shrink-0 print:hidden">
-                                <button type="button" onClick={() => setVisualMode('square')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${visualMode === 'square' ? 'bg-white text-blue-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}>1:1 (Persegi Dasar)</button>
-                                <button type="button" onClick={() => setVisualMode('custom')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${visualMode === 'custom' ? 'bg-white text-blue-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}>Kustom Lebar Muka</button>
+                                <button type="button" onClick={() => setVisualMode('square')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${visualMode === 'square' ? 'bg-white text-blue-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}>1:1</button>
+                                <button type="button" onClick={() => setVisualMode('custom')} className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${visualMode === 'custom' ? 'bg-white text-blue-700 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'}`}>Custom</button>
                             </div>
                         </div>
                         
@@ -2523,48 +2959,55 @@
                                                 {floorDims.map(f => {
                                                     const boxWidth = (f.dimW / maxDim) * MAX_BOX_SIZE;
                                                     const boxHeight = (f.dimL / maxDim) * MAX_BOX_SIZE;
+                                                    const planZoneTotal = f.zoneBreakdown.reduce((sum, z) => sum + (z.brutoArea > 0 ? z.brutoArea : 0), 0);
                                                     
                                                     return (
-                                                        <div key={f.id} className="flex flex-col items-center bg-zinc-50 p-4 rounded-xl border border-zinc-200 print:border-zinc-300 print:bg-transparent print:break-inside-avoid shrink-0 h-full" style={{ width: Math.max(boxWidth + 40, 160) + 'px' }}>
+                                                        <div key={f.id} className="flex flex-col items-center bg-white/85 backdrop-blur p-4 rounded-xl border border-blue-100 print:border-zinc-300 print:bg-transparent print:break-inside-avoid shrink-0 h-full shadow-sm" style={{ width: Math.max(boxWidth + 78, 190) + 'px' }}>
                                                             
                                                             {/* Kotak Representasi Lantai */}
+                                                            <div className="relative mx-auto mt-auto mb-7 pl-8 pr-3 pt-4 pb-8">
                                                             <div 
-                                                                className="bg-zinc-100 rounded-lg overflow-hidden flex flex-col gap-0.5 p-1 border border-zinc-300 print:border-zinc-500 print:bg-transparent shadow-inner mb-4 relative group/box mx-auto transition-all mt-auto"
+                                                                className="bg-white rounded-md overflow-hidden flex flex-col gap-[3px] p-[6px] border-[3px] border-slate-700 print:border-zinc-700 print:bg-transparent shadow-[inset_0_0_0_1px_rgba(37,99,235,0.16)] mb-4 relative group/box mx-auto transition-all"
                                                                 style={{ width: `${boxWidth}px`, height: `${boxHeight}px` }}
                                                             >
                                                                 {f.zoneBreakdown.filter(z => z.brutoArea > 0).map(z => {
-                                                                    const bgClass = getTreemapBgClass(z.style.id);
-                                                                    const isTiny = (z.brutoArea / f.bruto) < 0.2;
-                                                                    
-                                                                    return (
-                                                                        <div 
-                                                                            key={z.id} 
-                                                                            className={`${bgClass} w-full rounded flex flex-col items-center justify-center text-white overflow-hidden p-1 relative group print:bg-transparent print:border print:border-zinc-400 print:text-black transition-all hover:opacity-90`} 
-                                                                            style={{ height: `${(z.brutoArea / f.bruto) * 100}%` }}
-                                                                        >
-                                                                            <div className={`absolute inset-0 opacity-20 hidden print:block ${bgClass.replace('500', '300')}`}></div>
-                                                                            
-                                                                            <div className="relative z-10 text-center flex flex-col items-center justify-center w-full h-full">
-                                                                                <span className={`font-black uppercase tracking-wider truncate w-full ${isTiny ? 'text-[8px] md:text-[9px] opacity-0 group-hover:opacity-100' : 'text-[10px] md:text-xs'}`}>{z.name}</span>
-                                                                                {!isTiny && (
-                                                                                    <span className="font-mono text-[8px] opacity-90 mt-0.5">{(z.brutoArea / f.bruto * 100).toFixed(0)}%</span>
-                                                                                )}
+                                                                        const zoneRatio = planZoneTotal > 0 ? z.brutoArea / planZoneTotal : 0;
+                                                                        const isTiny = zoneRatio < 0.16;
+                                                                        
+                                                                        return (
+                                                                            <div 
+                                                                                key={z.id} 
+                                                                                className="w-full rounded-sm border border-white/80 flex flex-col items-center justify-center text-white overflow-hidden p-1 relative group print:bg-transparent print:border print:border-zinc-400 print:text-black transition-all" 
+                                                                                style={{ height: `${Math.max(zoneRatio * 100, 8)}%`, backgroundColor: hexToRgba(z.colorHex, 0.82) }}
+                                                                            >
+                                                                                <div className="absolute inset-0 bg-white/10 group-hover:bg-white/5 transition-colors"></div>
                                                                                 
-                                                                                {/* Tooltip Hover */}
-                                                                                <div className="absolute inset-0 bg-black/90 flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex rounded p-2 z-20">
-                                                                                    <span className="text-[9px] font-bold text-white uppercase text-center">{z.name}</span>
-                                                                                    <span className="text-[10px] font-mono font-black text-blue-300 mt-1">{z.brutoArea.toFixed(1)} m²</span>
+                                                                                <div className="relative z-10 text-center flex flex-col items-center justify-center w-full h-full">
+                                                                                        <span className={`font-black uppercase truncate w-full ${isTiny ? 'text-[7px] md:text-[8px] opacity-0 group-hover:opacity-100' : 'text-[9px] md:text-[10px]'}`}>{z.name}</span>
+                                                                                    {!isTiny && (
+                                                                                        <span className="font-mono text-[8px] opacity-90 mt-0.5">{(zoneRatio * 100).toFixed(0)}%</span>
+                                                                                    )}
+                                                                                    
+                                                                                    <div className="absolute inset-0 bg-black/90 flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hidden md:flex rounded p-2 z-20">
+                                                                                        <span className="text-[9px] font-bold text-white uppercase text-center">{z.name}</span>
+                                                                                        <span className="text-[10px] font-mono font-black text-blue-300 mt-1">{z.brutoArea.toFixed(1)} m²</span>
+                                                                                    </div>
                                                                                 </div>
                                                                             </div>
-                                                                        </div>
-                                                                    );
+                                                                        );
                                                                 })}
-                                                                {/* Panduan Ukuran X & Y */}
-                                                                <div className="absolute top-1/2 -translate-y-1/2 -left-10 -rotate-90 text-[10px] font-mono font-bold text-zinc-400 hidden lg:group-hover/box:block transition-all print:hidden">
-                                                                    ~{f.dimL.toFixed(1)}m (L)
+                                                            </div>
+                                                                <div className="absolute left-3 top-4 bottom-8 border-l border-slate-400 print:border-zinc-600"></div>
+                                                                <div className="absolute left-1 top-4 w-5 border-t border-slate-400 print:border-zinc-600"></div>
+                                                                <div className="absolute left-1 bottom-8 w-5 border-t border-slate-400 print:border-zinc-600"></div>
+                                                                <div className="absolute top-1/2 -translate-y-1/2 -left-5 -rotate-90 text-[9px] font-mono font-black text-slate-500 whitespace-nowrap print:text-zinc-600">
+                                                                    {f.dimL.toFixed(1)} m
                                                                 </div>
-                                                                <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] font-mono font-bold text-zinc-400 hidden lg:group-hover/box:block transition-all print:hidden">
-                                                                    ~{f.dimW.toFixed(1)}m (W)
+                                                                <div className="absolute left-8 right-3 bottom-4 border-b border-slate-400 print:border-zinc-600"></div>
+                                                                <div className="absolute left-8 bottom-2 h-4 border-l border-slate-400 print:border-zinc-600"></div>
+                                                                <div className="absolute right-3 bottom-2 h-4 border-l border-slate-400 print:border-zinc-600"></div>
+                                                                <div className="absolute bottom-[-0.6rem] left-1/2 -translate-x-1/2 text-[9px] font-mono font-black text-slate-500 whitespace-nowrap print:text-zinc-600">
+                                                                    {f.dimW.toFixed(1)} m
                                                                 </div>
                                                             </div>
                                                             
@@ -2584,7 +3027,6 @@
                                                                         />
                                                                     </div>
                                                                 )}
-
                                                                 <div className="flex items-center justify-center gap-1 mt-1.5 bg-blue-50 border border-blue-100 text-blue-800 px-2 py-1.5 rounded-md print:border-zinc-300 print:bg-white print:text-black w-full overflow-hidden shadow-sm">
                                                                     <span className="font-mono font-black text-xs whitespace-nowrap text-center">
                                                                         ~ {f.dimW.toFixed(1)} <span className="text-[9px] opacity-70 px-0.5">x</span> {f.dimL.toFixed(1)} <span className="text-[9px] font-sans normal-case opacity-70 ml-0.5">m</span>
