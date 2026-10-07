@@ -477,6 +477,14 @@
             { id: 'pr2', name: 'Kebutuhan Motor', vehicleType: 'Motor', calcMethod: 'ratio', basis: 'gfa', targetZoneIds: [], ratio: 50, areaPerVehicle: 2, targetBuildingIds: [] }
           ],
           designScenarios: [],
+          costAssumptions: {
+            aboveRate: '',
+            basementRate: '',
+            plannerPercent: '',
+            managementPercent: '',
+            contingencyPercent: '',
+            buildingRates: {}
+          },
           buildings: [
             { id: 'b1', name: 'Gedung Utama', kdbFloorId: 'f1', ktbFloorId: '', notes: '' },
             { id: 'b2', name: 'Gedung Penunjang', kdbFloorId: 'f3', ktbFloorId: '', notes: '' }
@@ -501,6 +509,11 @@
               if (parsed && parsed.buildings && parsed.floors) {
                   if(!parsed.parkingRules) parsed.parkingRules = INITIAL_APP_STATE.parkingRules;
                   if(!Array.isArray(parsed.designScenarios)) parsed.designScenarios = [];
+                  parsed.costAssumptions = {
+                    ...INITIAL_APP_STATE.costAssumptions,
+                    ...(parsed.costAssumptions || {}),
+                    buildingRates: parsed.costAssumptions?.buildingRates || {}
+                  };
                   parsed.parkingRules = parsed.parkingRules.map(pr => {
                       if (pr.targetZoneId !== undefined) { pr.targetZoneIds = pr.targetZoneId ? [pr.targetZoneId] : []; delete pr.targetZoneId; }
                       if (!pr.targetZoneIds) pr.targetZoneIds = [];
@@ -1253,7 +1266,7 @@
           );
         };
 
-        const VisualMassingTab = ({ stats, visualMode, setVisualMode, updateFloorConfig }) => {
+        const VisualMassingTab = ({ stats, visualMode, setVisualMode, updateFloorConfig, roughCost, formatCurrency, formatCurrencyCompact, onOpenCost }) => {
           const availableBuildings = useMemo(() => (
             stats.buildingDetails
               .filter(b => b.bruto > 0)
@@ -1360,6 +1373,7 @@
           const largestFloor = selectedBuilding?.floors.reduce((largest, floor) => !largest || floor.bruto > largest.bruto ? floor : largest, null);
           const aboveCount = selectedBuilding?.floors.filter(f => !f.isBasement).length || 0;
           const basementCount = selectedBuilding?.floors.filter(f => f.isBasement).length || 0;
+          const selectedBuildingCost = roughCost?.buildingDetails?.find(building => building.id === selectedBuilding?.id) || null;
 
           return (
             <div
@@ -1520,7 +1534,7 @@
 
               <div className="ssp-topbar">
                 <div className="ssp-heading">
-                  <p className="ssp-eyebrow">03 · Outline — Bentuk dan dimensi</p>
+                  <p className="ssp-eyebrow">04 · Massing — Bentuk dan dimensi</p>
                   <h3 id="visual-title">Massing zoning & dimensi 3D</h3>
                   <p>Massa kasar berwarna sesuai zoning, lengkap dengan ukuran lebar dan panjang.</p>
                 </div>
@@ -1639,6 +1653,29 @@
                                 </>
                               )}
                             </div>
+                            {!selectedFloor && selectedBuildingCost && (
+                              <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div>
+                                    <span className="block text-[8px] font-black uppercase tracking-[.16em] text-blue-600">Estimasi total gedung</span>
+                                    {selectedBuildingCost.totalCost > 0 ? (
+                                      <b className="block mt-1 text-xl font-black font-mono text-blue-800" title={formatCurrency(selectedBuildingCost.totalCost)}>{formatCurrencyCompact(selectedBuildingCost.totalCost)}</b>
+                                    ) : (
+                                      <b className="block mt-1 text-sm font-black text-slate-600">Harga belum diisi</b>
+                                    )}
+                                  </div>
+                                  {selectedBuildingCost.totalCost <= 0 && <button type="button" data-html2canvas-ignore="true" onClick={onOpenCost} className="shrink-0 px-2.5 py-1.5 rounded-md bg-blue-600 text-white text-[9px] font-black hover:bg-blue-700">Atur Biaya</button>}
+                                </div>
+                                {selectedBuildingCost.totalCost > 0 && (
+                                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 pt-3 border-t border-blue-200">
+                                    <div><span className="block text-[8px] uppercase tracking-wider text-slate-400">Konstruksi</span><b className="block mt-0.5 text-[10px] font-mono text-slate-700" title={formatCurrency(selectedBuildingCost.constructionCost)}>{formatCurrencyCompact(selectedBuildingCost.constructionCost)}</b></div>
+                                    <div><span className="block text-[8px] uppercase tracking-wider text-slate-400">Jasa + cadangan</span><b className="block mt-0.5 text-[10px] font-mono text-slate-700" title={formatCurrency(selectedBuildingCost.additionalCost)}>{formatCurrencyCompact(selectedBuildingCost.additionalCost)}</b></div>
+                                    <div><span className="block text-[8px] uppercase tracking-wider text-slate-400">Harga atas / m²</span><b className="block mt-0.5 text-[10px] font-mono text-slate-700" title={formatCurrency(selectedBuildingCost.aboveRate)}>{formatCurrencyCompact(selectedBuildingCost.aboveRate)}</b></div>
+                                    {selectedBuildingCost.basementGfa > 0 && <div><span className="block text-[8px] uppercase tracking-wider text-slate-400">Harga basement / m²</span><b className="block mt-0.5 text-[10px] font-mono text-slate-700" title={formatCurrency(selectedBuildingCost.basementRate)}>{formatCurrencyCompact(selectedBuildingCost.basementRate)}</b></div>}
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             {!selectedFloor && (
                               <div className="ssp-click-floor-hint"><b>Klik sebuah lantai pada model 3D.</b><br />Dimensi dan editor bentuk lantai akan muncul hanya untuk lantai tersebut.</div>
                             )}
@@ -1756,6 +1793,11 @@
           const { projectName, projectLocation, landArea, kdbLimit, ktbLimit, kdhLimit, klbLimit, maxFloorsLimit, factors, zones, buildings, floors, rooms } = appState;
           const parkingRules = appState.parkingRules || INITIAL_APP_STATE.parkingRules;
           const designScenarios = Array.isArray(appState.designScenarios) ? appState.designScenarios : [];
+          const costAssumptions = {
+            ...INITIAL_APP_STATE.costAssumptions,
+            ...(appState.costAssumptions || {}),
+            buildingRates: appState.costAssumptions?.buildingRates || {}
+          };
 
           // State Setters
           const setProjectName = (val) => setAppState(prev => ({ ...prev, projectName: typeof val === 'function' ? val(prev.projectName) : val }));
@@ -1769,6 +1811,29 @@
           const setFactors = (val) => setAppState(prev => ({ ...prev, factors: typeof val === 'function' ? val(prev.factors) : val }));
           const setZones = (val) => setAppState(prev => ({ ...prev, zones: typeof val === 'function' ? val(prev.zones) : val }));
           const setParkingRules = (val) => setAppState(prev => ({ ...prev, parkingRules: typeof val === 'function' ? val(prev.parkingRules || []) : val }));
+          const updateCostAssumption = (field, value) => setAppState(prev => ({
+            ...prev,
+            costAssumptions: {
+              ...INITIAL_APP_STATE.costAssumptions,
+              ...(prev.costAssumptions || {}),
+              buildingRates: prev.costAssumptions?.buildingRates || {},
+              [field]: value
+            }
+          }));
+          const updateBuildingCostRate = (buildingId, field, value) => setAppState(prev => ({
+            ...prev,
+            costAssumptions: {
+              ...INITIAL_APP_STATE.costAssumptions,
+              ...(prev.costAssumptions || {}),
+              buildingRates: {
+                ...(prev.costAssumptions?.buildingRates || {}),
+                [buildingId]: {
+                  ...(prev.costAssumptions?.buildingRates?.[buildingId] || {}),
+                  [field]: value
+                }
+              }
+            }
+          }));
 
           // UI States
           const [activeTab, setActiveTab] = useState('input');
@@ -2077,6 +2142,62 @@
             };
           }, [rooms, floors, buildings, zones, factors, parkingRules, landArea, ktbLimit, kdhLimit, klbLimit, kdbLimit]);
 
+          const formatCurrency = (value) => new Intl.NumberFormat('id-ID', {
+            style: 'currency', currency: 'IDR', maximumFractionDigits: 0
+          }).format(Number(value) || 0);
+          const formatCurrencyCompact = (value) => new Intl.NumberFormat('id-ID', {
+            style: 'currency', currency: 'IDR', notation: 'compact', maximumFractionDigits: 2
+          }).format(Number(value) || 0);
+          const parseCurrencyInput = (value) => String(value ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+          const formatCurrencyInput = (value) => {
+            const digits = parseCurrencyInput(value);
+            return digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+          };
+
+          const roughCost = useMemo(() => {
+            const assumptions = {
+              ...INITIAL_APP_STATE.costAssumptions,
+              ...(appState.costAssumptions || {}),
+              buildingRates: appState.costAssumptions?.buildingRates || {}
+            };
+            const globalAboveRate = Math.max(0, Number(assumptions.aboveRate) || 0);
+            const globalBasementRate = Math.max(0, Number(assumptions.basementRate) || 0);
+            const buildingDetails = stats.buildingDetails.map(building => {
+              const aboveGfa = building.floors.filter(floor => !floor.isBasement).reduce((sum, floor) => sum + floor.bruto, 0);
+              const basementGfa = building.floors.filter(floor => floor.isBasement).reduce((sum, floor) => sum + floor.bruto, 0);
+              const overrides = assumptions.buildingRates?.[building.id] || {};
+              const hasAboveOverride = overrides.aboveRate !== '' && overrides.aboveRate !== null && overrides.aboveRate !== undefined;
+              const hasBasementOverride = overrides.basementRate !== '' && overrides.basementRate !== null && overrides.basementRate !== undefined;
+              const aboveRate = Math.max(0, hasAboveOverride ? Number(overrides.aboveRate) || 0 : globalAboveRate);
+              const basementRate = Math.max(0, hasBasementOverride ? Number(overrides.basementRate) || 0 : globalBasementRate);
+              const aboveCost = aboveGfa * aboveRate;
+              const basementCost = basementGfa * basementRate;
+              return { ...building, aboveGfa, basementGfa, aboveRate, basementRate, aboveCost, basementCost, constructionCost: aboveCost + basementCost, hasAboveOverride, hasBasementOverride };
+            });
+            const aboveCost = buildingDetails.reduce((sum, building) => sum + building.aboveCost, 0);
+            const basementCost = buildingDetails.reduce((sum, building) => sum + building.basementCost, 0);
+            const constructionSubtotal = aboveCost + basementCost;
+            const plannerPercent = Math.max(0, Number(assumptions.plannerPercent) || 0);
+            const managementPercent = Math.max(0, Number(assumptions.managementPercent) || 0);
+            const contingencyPercent = Math.max(0, Number(assumptions.contingencyPercent) || 0);
+            const plannerCost = constructionSubtotal * plannerPercent / 100;
+            const managementCost = constructionSubtotal * managementPercent / 100;
+            const contingencyCost = constructionSubtotal * contingencyPercent / 100;
+            const total = constructionSubtotal + plannerCost + managementCost + contingencyCost;
+            const additionalPercent = plannerPercent + managementPercent + contingencyPercent;
+            const buildingDetailsWithCost = buildingDetails.map(building => {
+              const additionalCost = building.constructionCost * additionalPercent / 100;
+              return { ...building, additionalCost, totalCost: building.constructionCost + additionalCost };
+            });
+            return {
+              buildingDetails: buildingDetailsWithCost, aboveCost, basementCost, constructionSubtotal,
+              plannerPercent, managementPercent, contingencyPercent,
+              plannerCost, managementCost, contingencyCost, total,
+              averagePerM2: stats.brutoTotal > 0 ? total / stats.brutoTotal : 0,
+              hasRates: globalAboveRate > 0 || globalBasementRate > 0 || Object.values(assumptions.buildingRates || {}).some(rate => (Number(rate?.aboveRate) || 0) > 0 || (Number(rate?.basementRate) || 0) > 0)
+            };
+          }, [stats, appState.costAssumptions]);
+
           const validationIssues = useMemo(() => {
             const issues = [];
             const validBuildingIds = new Set(buildings.filter(building => building?.id).map(building => building.id));
@@ -2112,12 +2233,13 @@
             parkingArea: stats.parkingStats.totalArea,
             buildingCount: stats.buildingDetails.filter(building => building.bruto > 0).length,
             floorCount: stats.floorDetails.filter(floor => floor.bruto > 0).length,
-            maxHeight: Math.max(...stats.buildingDetails.map(building => building.heightAbove || 0), 0)
-          }), [stats]);
+            maxHeight: Math.max(...stats.buildingDetails.map(building => building.heightAbove || 0), 0),
+            roughCostTotal: roughCost.total
+          }), [stats, roughCost.total]);
 
           const createScenarioSnapshot = () => JSON.parse(JSON.stringify({
             landArea, kdbLimit, ktbLimit, kdhLimit, klbLimit, maxFloorsLimit,
-            factors, zones, buildings, floors, rooms, parkingRules
+            factors, zones, buildings, floors, rooms, parkingRules, costAssumptions
           }));
 
           const saveDesignScenario = () => {
@@ -2642,6 +2764,11 @@
                 if (loadedState && loadedState.floors && loadedState.rooms && loadedState.factors && loadedState.buildings) {
                   if(!loadedState.parkingRules) loadedState.parkingRules = INITIAL_APP_STATE.parkingRules;
                   if(!Array.isArray(loadedState.designScenarios)) loadedState.designScenarios = [];
+                  loadedState.costAssumptions = {
+                    ...INITIAL_APP_STATE.costAssumptions,
+                    ...(loadedState.costAssumptions || {}),
+                    buildingRates: loadedState.costAssumptions?.buildingRates || {}
+                  };
                   loadedState.parkingRules = loadedState.parkingRules.map(pr => {
                       if (pr.targetZoneId !== undefined) { pr.targetZoneIds = pr.targetZoneId ? [pr.targetZoneId] : []; delete pr.targetZoneId; }
                       if (!pr.targetZoneIds) pr.targetZoneIds = [];
@@ -2952,6 +3079,39 @@
                    catch(e) { window.XLSX.utils.book_append_sheet(wb, wsB, `Gedung_${idx + 1}`); }
                 });
 
+                // SHEET ESTIMASI BIAYA AWAL
+                const wsCostData = [];
+                wsCostData.push([c("ESTIMASI BIAYA AWAL (ROUGH COST)", styleTitle)]);
+                wsCostData.push([c("Perkiraan konseptual; bukan RAB rinci.", { font: { italic: true, color: { rgb: "52525B" } } })]);
+                wsCostData.push([]);
+                wsCostData.push([c("ASUMSI GLOBAL", styleSubtitle)]);
+                wsCostData.push([c("Harga Bangunan Atas / m²", styleDataText), c(Number(costAssumptions.aboveRate) || 0, styleDataNumber), c("Rp/m²", styleDataNumber)]);
+                wsCostData.push([c("Harga Basement / m²", styleDataText), c(Number(costAssumptions.basementRate) || 0, styleDataNumber), c("Rp/m²", styleDataNumber)]);
+                wsCostData.push([c("Perencana", styleDataText), c(Number(costAssumptions.plannerPercent) || 0, styleDataNumber), c("% subtotal konstruksi", styleDataNumber)]);
+                wsCostData.push([c("Manajemen Konstruksi", styleDataText), c(Number(costAssumptions.managementPercent) || 0, styleDataNumber), c("% subtotal konstruksi", styleDataNumber)]);
+                wsCostData.push([c("Contingency", styleDataText), c(Number(costAssumptions.contingencyPercent) || 0, styleDataNumber), c("% subtotal konstruksi", styleDataNumber)]);
+                wsCostData.push([]);
+                wsCostData.push([c("GEDUNG", styleHeader), c("GFA ATAS (m²)", styleHeader), c("GFA BASEMENT (m²)", styleHeader), c("HARGA ATAS / m²", styleHeader), c("HARGA BASEMENT / m²", styleHeader), c("BIAYA ATAS", styleHeader), c("BIAYA BASEMENT", styleHeader), c("TOTAL KONSTRUKSI", styleHeader)]);
+                roughCost.buildingDetails.filter(building => building.bruto > 0).forEach(building => {
+                  wsCostData.push([
+                    c(building.name, styleDataText), c(Number(building.aboveGfa.toFixed(2)), styleDataNumber), c(Number(building.basementGfa.toFixed(2)), styleDataNumber),
+                    c(building.aboveRate, styleDataNumber), c(building.basementRate, styleDataNumber), c(building.aboveCost, styleDataNumber), c(building.basementCost, styleDataNumber), c(building.constructionCost, styleDataNumberBold)
+                  ]);
+                });
+                wsCostData.push([]);
+                wsCostData.push([c("REKAP", styleSubtitle)]);
+                wsCostData.push([c("Bangunan Atas", styleDataText), c(roughCost.aboveCost, styleDataNumber), c("Rp", styleDataNumber)]);
+                wsCostData.push([c("Basement", styleDataText), c(roughCost.basementCost, styleDataNumber), c("Rp", styleDataNumber)]);
+                wsCostData.push([c("Subtotal Konstruksi", { ...styleDataText, font: { bold: true } }), c(roughCost.constructionSubtotal, styleDataNumberBold), c("Rp", styleDataNumberBold)]);
+                wsCostData.push([c(`Perencana (${roughCost.plannerPercent.toFixed(1)}%)`, styleDataText), c(roughCost.plannerCost, styleDataNumber), c("Rp", styleDataNumber)]);
+                wsCostData.push([c(`Manajemen Konstruksi (${roughCost.managementPercent.toFixed(1)}%)`, styleDataText), c(roughCost.managementCost, styleDataNumber), c("Rp", styleDataNumber)]);
+                wsCostData.push([c(`Contingency (${roughCost.contingencyPercent.toFixed(1)}%)`, styleDataText), c(roughCost.contingencyCost, styleDataNumber), c("Rp", styleDataNumber)]);
+                wsCostData.push([c("TOTAL ROUGH COST", { ...styleDataText, font: { bold: true } }), c(roughCost.total, styleDataNumberBold), c("Rp", styleDataNumberBold)]);
+                wsCostData.push([c("Rata-rata per m² GFA", styleDataText), c(roughCost.averagePerM2, styleDataNumber), c("Rp/m²", styleDataNumber)]);
+                const wsCost = window.XLSX.utils.aoa_to_sheet(wsCostData);
+                wsCost['!cols'] = [{ wch: 32 }, { wch: 18 }, { wch: 22 }, { wch: 20 }, { wch: 24 }, { wch: 20 }, { wch: 22 }, { wch: 22 }];
+                window.XLSX.utils.book_append_sheet(wb, wsCost, "Estimasi Biaya");
+
                 window.XLSX.writeFile(wb, `${(projectName || 'Laporan').replace(/\s+/g, '_')}.xlsx`);
               } catch (error) { console.error("Export failed:", error); showAlert("Terjadi kesalahan saat mengekspor Excel.", "Error"); } 
               finally { setIsExportingExcel(false); }
@@ -2964,7 +3124,7 @@
               script.onerror = () => { setIsExportingExcel(false); showAlert("Gagal memuat Excel.", "Error"); };
               document.body.appendChild(script);
             }
-          }, [stats, rooms, zones, factors, floors, buildings, projectName, projectLocation, landArea, reportSortBy, kdbLimit, ktbLimit, kdhLimit, klbLimit, showAlert]);
+          }, [stats, rooms, zones, factors, floors, buildings, projectName, projectLocation, landArea, reportSortBy, kdbLimit, ktbLimit, kdhLimit, klbLimit, roughCost, costAssumptions, showAlert]);
 
           // --- REUSABLE COMPONENTS (Mini UI) ---
           const ComplianceBadge = ({ isOk, label, current, limit, unit = "", subText = "" }) => (
@@ -2991,6 +3151,12 @@
             const delta = (Number(current) || 0) - (Number(saved) || 0);
             if (Math.abs(delta) < Math.pow(10, -digits)) return 'Sama';
             return `${delta > 0 ? '+' : ''}${delta.toFixed(digits)}`;
+          };
+          const scenarioCurrencyDelta = (current, saved) => {
+            if (saved === undefined || saved === null) return '—';
+            const delta = (Number(current) || 0) - (Number(saved) || 0);
+            if (Math.abs(delta) < 1) return 'Sama';
+            return `${delta > 0 ? '+' : '-'}${formatCurrencyCompact(Math.abs(delta))}`;
           };
           const linkedTypicalCount = activeBuildingFloors.filter(f => f.templateSourceId === typicalFloorId).length;
           const getFilteredRoomsForFloor = (floorId) => {
@@ -3076,6 +3242,8 @@
                               { id: 'mulai', label: 'Mulai' },
                               { id: 'rancang', label: 'Rancang' },
                               { id: 'parkir', label: 'Parkir' },
+                              { id: 'biaya', label: 'Biaya' },
+                              { id: 'massing', label: 'Massing' },
                               { id: 'laporan', label: 'Laporan' },
                             ].map(item => (
                               <button
@@ -3114,6 +3282,22 @@
                               </div>
                             )}
 
+                            {helpTab === 'biaya' && (
+                              <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+                                <p><strong className="text-zinc-900">1.</strong> Isi harga konstruksi bangunan atas dan basement per m².</p>
+                                <p><strong className="text-zinc-900">2.</strong> Gunakan harga khusus jika gedung tertentu memiliki standar berbeda.</p>
+                                <p><strong className="text-zinc-900">3.</strong> Isi persentase Perencana, Manajemen Konstruksi, dan Contingency sesuai asumsi awal.</p>
+                              </div>
+                            )}
+
+                            {helpTab === 'massing' && (
+                              <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+                                <p><strong className="text-zinc-900">1.</strong> Klik gedung untuk melihat GFA, dimensi, zoning, dan estimasi biayanya.</p>
+                                <p><strong className="text-zinc-900">2.</strong> Klik lantai untuk membuka dimensi dan editor bentuk khusus lantai tersebut.</p>
+                                <p><strong className="text-zinc-900">3.</strong> Gunakan mode Custom jika ingin mengatur lebar dan bentuk persegi panjang.</p>
+                              </div>
+                            )}
+
                             {helpTab === 'laporan' && (
                               <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
                                 <p><strong className="text-zinc-900">1.</strong> Buka tab Laporan untuk melihat rekap keseluruhan.</p>
@@ -3134,12 +3318,13 @@
 
                 <section className="sticky top-[64px] z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-1.5 mb-5 bg-blue-50/95 backdrop-blur border-b border-blue-100 print:hidden" aria-label="Alur Kerja">
                   <div className="bg-white border border-zinc-200 rounded-md shadow-sm overflow-hidden">
-                    <div className="grid grid-cols-2 md:grid-cols-4">
+                    <div className="grid grid-cols-2 md:grid-cols-5">
                       {[
                         { id: 'input', step: '01', title: 'Rancang', desc: 'Gedung, lantai, ruang' },
                         { id: 'parking', step: '02', title: 'Parkir', desc: 'Aturan dan kapasitas' },
-                        { id: 'visual', step: '03', title: 'Outline', desc: 'Bentuk dan dimensi' },
-                        { id: 'report', step: '04', title: 'Laporan', desc: 'Rekap dan export' },
+                        { id: 'cost', step: '03', title: 'Biaya', desc: 'Estimasi awal' },
+                        { id: 'visual', step: '04', title: 'Massing', desc: 'Bentuk dan dimensi' },
+                        { id: 'report', step: '05', title: 'Laporan', desc: 'Rekap dan export' },
                       ].map(item => (
                         <button
                           key={item.id}
@@ -3198,9 +3383,9 @@
                     )}
                   </div>
                   
-                  {(activeTab === 'report' || activeTab === 'parking' || activeTab === 'visual') && (
+                  {(activeTab === 'report' || activeTab === 'cost' || activeTab === 'parking' || activeTab === 'visual') && (
                     <div className="flex flex-wrap items-center gap-2 md:gap-3 print:hidden shrink-0" data-html2canvas-ignore="true">
-                      {activeTab === 'report' && (
+                      {(activeTab === 'report' || activeTab === 'cost') && (
                           <button type="button" onClick={handleExportExcel} disabled={isExportingExcel} className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black uppercase tracking-widest transition-colors shadow-sm ${isExportingExcel ? 'bg-emerald-400 text-white cursor-wait' : 'bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50'}`}>
                             {FileSpreadsheet && <FileSpreadsheet className={`w-4 h-4 ${isExportingExcel ? 'animate-pulse' : ''}`} />} {isExportingExcel ? 'Menyiapkan...' : 'Excel'}
                           </button>
@@ -4195,9 +4380,153 @@
                   </div>
                 )}
 
+                {/* TAB COST VIEW */}
+                {activeTab === 'cost' && (
+                  <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-2">
+                    {/* ESTIMASI BIAYA AWAL */}
+                    <section className="bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden print:break-inside-avoid print:shadow-none print:border-zinc-400">
+                      <div className="p-6 md:p-7 border-b border-blue-100 bg-gradient-to-r from-blue-50 via-white to-white print:bg-white print:border-zinc-300">
+                        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                          <div className="flex items-start gap-3">
+                            <div className="w-11 h-11 rounded-xl bg-blue-600 text-white grid place-items-center shadow-sm print:bg-white print:text-black print:border print:border-black">{Calculator && <Calculator className="w-5 h-5" />}</div>
+                            <div>
+                              <div className="text-[10px] font-black uppercase tracking-[.18em] text-blue-600 print:text-black">03 · Biaya — Rough Cost</div>
+                              <h2 className="text-xl font-black text-slate-900 mt-1">Estimasi Biaya Awal</h2>
+                              <p className="text-xs text-slate-500 mt-1 max-w-2xl">Perkiraan konseptual dari GFA bangunan atas dan basement. Nilai ini bukan RAB rinci dan belum memasukkan pajak atau komponen lain di luar asumsi berikut.</p>
+                            </div>
+                          </div>
+                          <span className={`self-start px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest ${roughCost.hasRates ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'} print:border print:border-zinc-400 print:bg-white print:text-black`}>
+                            {roughCost.hasRates ? 'Estimasi aktif' : 'Harga belum diisi'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-5 md:p-7 space-y-6">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                          {[
+                            ['Total estimasi', formatCurrencyCompact(roughCost.total), formatCurrency(roughCost.total)],
+                            ['Subtotal konstruksi', formatCurrencyCompact(roughCost.constructionSubtotal), formatCurrency(roughCost.constructionSubtotal)],
+                            ['Biaya jasa + cadangan', formatCurrencyCompact(roughCost.plannerCost + roughCost.managementCost + roughCost.contingencyCost), formatCurrency(roughCost.plannerCost + roughCost.managementCost + roughCost.contingencyCost)],
+                            ['Rata-rata / m² GFA', formatCurrencyCompact(roughCost.averagePerM2), formatCurrency(roughCost.averagePerM2)]
+                          ].map(([label, value, title]) => (
+                            <div key={label} className="p-4 rounded-xl border border-slate-200 bg-slate-50 print:bg-white">
+                              <span className="block text-[9px] font-black uppercase tracking-widest text-slate-400">{label}</span>
+                              <b className="block mt-1.5 text-lg md:text-xl font-black font-mono text-slate-900" title={title}>{value}</b>
+                            </div>
+                          ))}
+                        </div>
+
+                        {!roughCost.hasRates && (
+                          <div className="flex items-start gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 print:hidden">
+                            {Info && <Info className="w-4 h-4 mt-0.5 shrink-0" />}
+                            <p className="text-xs leading-relaxed"><b>Mulai dari dua harga utama.</b> Isi harga bangunan atas dan harga basement per m². Persentase jasa dan contingency boleh dibiarkan 0.</p>
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 xl:grid-cols-[330px_minmax(0,1fr)] gap-6 items-start">
+                          <aside className="rounded-xl border border-blue-100 bg-blue-50/40 p-4 md:p-5 print:bg-white print:border-zinc-300">
+                            <div className="mb-4">
+                              <h3 className="text-xs font-black uppercase tracking-widest text-slate-800">Asumsi Global</h3>
+                              <p className="text-[10px] text-slate-500 mt-1">Berlaku ke semua gedung kecuali diganti pada tabel.</p>
+                            </div>
+                            <div className="space-y-4">
+                              {[
+                                ['aboveRate', 'Bangunan atas', 'Harga konstruksi per m² GFA atas'],
+                                ['basementRate', 'Basement', 'Harga khusus per m² GFA basement']
+                              ].map(([field, label, hint]) => (
+                                <label key={field} className="block">
+                                  <span className="block text-[9px] font-black uppercase tracking-widest text-slate-500 mb-1.5">{label}</span>
+                                  <div className="flex items-center rounded-lg border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 overflow-hidden">
+                                    <span className="pl-3 text-xs font-bold text-slate-400">Rp</span>
+                                    <input type="text" inputMode="numeric" value={formatCurrencyInput(costAssumptions[field])} onChange={(e) => updateCostAssumption(field, parseCurrencyInput(e.target.value))} placeholder="0" className="w-full h-10 px-2 bg-transparent text-sm font-bold font-mono text-slate-800 outline-none" />
+                                    <span className="pr-3 text-[10px] font-bold text-slate-400 whitespace-nowrap">/ m²</span>
+                                  </div>
+                                  <span className="block mt-1 text-[9px] text-slate-400">{hint}</span>
+                                </label>
+                              ))}
+                              <div className="pt-4 border-t border-blue-100 grid grid-cols-1 gap-3">
+                                {[
+                                  ['plannerPercent', 'Perencana'],
+                                  ['managementPercent', 'Manajemen Konstruksi'],
+                                  ['contingencyPercent', 'Contingency']
+                                ].map(([field, label]) => (
+                                  <label key={field} className="grid grid-cols-[1fr_108px] gap-3 items-center">
+                                    <span className="text-[10px] font-bold text-slate-600">{label}</span>
+                                    <div className="flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
+                                      <input type="number" min="0" step="0.1" value={costAssumptions[field]} onChange={(e) => updateCostAssumption(field, e.target.value)} placeholder="0" className="w-full h-9 px-3 bg-transparent text-sm font-bold font-mono text-right text-slate-800 outline-none" />
+                                      <span className="pr-3 text-xs font-bold text-slate-400">%</span>
+                                    </div>
+                                  </label>
+                                ))}
+                              </div>
+                              <p className="pt-1 text-[9px] leading-relaxed text-slate-400">Semua persentase dihitung dari subtotal konstruksi bangunan atas + basement.</p>
+                            </div>
+                          </aside>
+
+                          <div className="min-w-0 space-y-5">
+                            <div>
+                              <div className="flex items-start justify-between gap-3 mb-3">
+                                <div><h3 className="text-xs font-black uppercase tracking-widest text-slate-800">Harga per Gedung</h3><p className="text-[10px] text-slate-500 mt-1">Kosongkan harga khusus untuk mengikuti asumsi global.</p></div>
+                              </div>
+                              <div className="overflow-x-auto rounded-xl border border-slate-200 custom-scroll">
+                                <table className="w-full min-w-[820px] border-collapse text-xs">
+                                  <thead><tr className="bg-slate-50 text-[9px] uppercase tracking-widest text-slate-500">
+                                    <th className="p-3 text-left">Gedung</th><th className="p-3 text-right">GFA Atas</th><th className="p-3 text-right">GFA Basement</th><th className="p-3 text-left w-40">Harga Atas / m²</th><th className="p-3 text-left w-40">Harga Basement / m²</th><th className="p-3 text-right">Estimasi</th>
+                                  </tr></thead>
+                                  <tbody>
+                                    {roughCost.buildingDetails.filter(building => building.bruto > 0).map(building => {
+                                      const overrides = costAssumptions.buildingRates?.[building.id] || {};
+                                      return (
+                                        <tr key={building.id} className="border-t border-slate-100 hover:bg-blue-50/30">
+                                          <td className="p-3 font-bold text-slate-800">{building.name}</td>
+                                          <td className="p-3 text-right font-mono text-slate-600">{building.aboveGfa.toFixed(1)} m²</td>
+                                          <td className="p-3 text-right font-mono text-slate-600">{building.basementGfa.toFixed(1)} m²</td>
+                                          <td className="p-2">
+                                            <div className="flex items-center rounded-md border border-slate-200 bg-white overflow-hidden"><span className="pl-2 text-[9px] font-bold text-slate-400">Rp</span><input type="text" inputMode="numeric" value={formatCurrencyInput(overrides.aboveRate ?? '')} onChange={(e) => updateBuildingCostRate(building.id, 'aboveRate', parseCurrencyInput(e.target.value))} placeholder={formatCurrencyInput(costAssumptions.aboveRate) || '0'} className="w-full h-8 px-2 bg-transparent font-mono font-bold text-slate-700 outline-none" /></div>
+                                          </td>
+                                          <td className="p-2">
+                                            <div className={`flex items-center rounded-md border border-slate-200 bg-white overflow-hidden ${building.basementGfa <= 0 ? 'opacity-40' : ''}`}><span className="pl-2 text-[9px] font-bold text-slate-400">Rp</span><input type="text" inputMode="numeric" disabled={building.basementGfa <= 0} value={formatCurrencyInput(overrides.basementRate ?? '')} onChange={(e) => updateBuildingCostRate(building.id, 'basementRate', parseCurrencyInput(e.target.value))} placeholder={formatCurrencyInput(costAssumptions.basementRate) || '0'} className="w-full h-8 px-2 bg-transparent font-mono font-bold text-slate-700 outline-none disabled:cursor-not-allowed" /></div>
+                                          </td>
+                                          <td className="p-3 text-right font-black font-mono text-blue-700" title={`Total termasuk jasa dan cadangan: ${formatCurrency(building.totalCost)}`}>{formatCurrencyCompact(building.totalCost)}</td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="rounded-xl border border-slate-200 p-4">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Konstruksi</h4>
+                                <div className="space-y-2 text-xs">
+                                  <div className="flex justify-between gap-4"><span className="text-slate-500">Bangunan atas</span><b className="font-mono text-slate-800">{formatCurrency(roughCost.aboveCost)}</b></div>
+                                  <div className="flex justify-between gap-4"><span className="text-slate-500">Basement</span><b className="font-mono text-slate-800">{formatCurrency(roughCost.basementCost)}</b></div>
+                                  <div className="flex justify-between gap-4 pt-2 border-t border-slate-200"><span className="font-black text-slate-800">Subtotal konstruksi</span><b className="font-mono text-slate-900">{formatCurrency(roughCost.constructionSubtotal)}</b></div>
+                                </div>
+                              </div>
+                              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 print:bg-white print:border-zinc-300">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-blue-600 print:text-black mb-3">Rekap Estimasi</h4>
+                                <div className="space-y-2 text-xs">
+                                  <div className="flex justify-between gap-4"><span className="text-slate-500">Perencana ({roughCost.plannerPercent.toFixed(1)}%)</span><b className="font-mono text-slate-800">{formatCurrency(roughCost.plannerCost)}</b></div>
+                                  <div className="flex justify-between gap-4"><span className="text-slate-500">Manajemen Konstruksi ({roughCost.managementPercent.toFixed(1)}%)</span><b className="font-mono text-slate-800">{formatCurrency(roughCost.managementCost)}</b></div>
+                                  <div className="flex justify-between gap-4"><span className="text-slate-500">Contingency ({roughCost.contingencyPercent.toFixed(1)}%)</span><b className="font-mono text-slate-800">{formatCurrency(roughCost.contingencyCost)}</b></div>
+                                  <div className="flex justify-between items-end gap-4 pt-3 mt-2 border-t border-blue-200"><span className="font-black text-slate-900">TOTAL ROUGH COST</span><b className="font-mono text-lg text-blue-700 print:text-black" title={formatCurrency(roughCost.total)}>{formatCurrencyCompact(roughCost.total)}</b></div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                  </div>
+                )}
+
                 {/* TAB REPORT VIEW */}
                 {activeTab === 'report' && (
                   <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-2">
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 print:flex print:flex-col">
                       
                       {/* Analisis GFA Kawasan */}
@@ -4448,6 +4777,10 @@
                     visualMode={visualMode}
                     setVisualMode={setVisualMode}
                     updateFloorConfig={updateFloorConfig}
+                    roughCost={roughCost}
+                    formatCurrency={formatCurrency}
+                    formatCurrencyCompact={formatCurrencyCompact}
+                    onOpenCost={() => setActiveTab('cost')}
                   />
                 )}
                 {/* Implementasi denah lama dipertahankan utuh di bawah sebagai referensi/fallback internal. */}
@@ -4456,7 +4789,7 @@
                     <section className="bg-white p-6 rounded-xl border border-zinc-200 shadow-sm print:break-inside-avoid print:border-zinc-300 print:shadow-none" aria-labelledby="visual-title">
                         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-100 pb-4 print:border-zinc-300">
                             <div>
-                                <h3 id="visual-title" className="font-bold text-zinc-800 flex items-center gap-2">{Layout && <Layout className="w-5 h-5 text-blue-600 print:text-black" />} Estimasi Dimensi Outline Per Lantai</h3>
+                                <h3 id="visual-title" className="font-bold text-zinc-800 flex items-center gap-2">{Layout && <Layout className="w-5 h-5 text-blue-600 print:text-black" />} Estimasi Dimensi Massing Per Lantai</h3>
                                 <p className="text-xs text-zinc-500 mt-1 pl-7">Aproksimasi ukuran bangunan untuk tiap lantai berdasarkan GFA.</p>
                             </div>
                             <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-lg shrink-0 print:hidden">
@@ -4584,7 +4917,7 @@
                       <div>
                         <div className="text-[10px] font-black uppercase tracking-[.16em] text-blue-600">Versi dan perbandingan</div>
                         <h2 className="text-lg font-black text-slate-900 mt-1">Skenario Desain</h2>
-                        <p className="text-xs text-slate-500 mt-1">Simpan seluruh program, massing, parameter lahan, dan aturan parkir sebagai satu versi.</p>
+                        <p className="text-xs text-slate-500 mt-1">Simpan seluruh program, massing, parameter lahan, aturan parkir, dan asumsi biaya sebagai satu versi.</p>
                       </div>
                       <button type="button" onClick={() => setScenarioPanelOpen(false)} className="w-10 h-10 grid place-items-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white border border-transparent hover:border-blue-100" aria-label="Tutup skenario">{X && <X className="w-5 h-5" />}</button>
                     </div>
@@ -4609,7 +4942,7 @@
                             ['KDB', `${currentScenarioSummary.currentKDB.toFixed(1)}%`],
                             ['KLB', currentScenarioSummary.currentKLB.toFixed(2)],
                             ['Parkir', `${currentScenarioSummary.parkingCount} unit`],
-                            ['Gedung', currentScenarioSummary.buildingCount],
+                            ['Estimasi', formatCurrencyCompact(currentScenarioSummary.roughCostTotal)],
                             ['Lantai', currentScenarioSummary.floorCount]
                           ].map(([label, value]) => <div key={label} className="p-3 rounded-lg bg-white border border-slate-200"><span className="block text-[9px] uppercase tracking-widest font-black text-slate-400">{label}</span><b className="block mt-1 text-sm font-mono text-slate-800">{value}</b></div>)}
                         </div>
@@ -4618,13 +4951,14 @@
                       {selectedScenario && (
                         <section className="mt-5 rounded-xl border border-blue-200 overflow-hidden">
                           <div className="px-4 py-3 bg-blue-600 text-white flex items-center justify-between gap-3"><b className="text-sm">Perbandingan dengan {selectedScenario.name}</b><button type="button" onClick={() => setSelectedScenarioId(null)} className="text-[10px] font-bold text-blue-100 hover:text-white">Tutup perbandingan</button></div>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-blue-100">
+                          <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-blue-100">
                             {[
                               ['GFA', scenarioDelta(currentScenarioSummary.brutoTotal, selectedScenario.summary?.brutoTotal), 'm²'],
                               ['KDB', scenarioDelta(currentScenarioSummary.currentKDB, selectedScenario.summary?.currentKDB), '%'],
                               ['KLB', scenarioDelta(currentScenarioSummary.currentKLB, selectedScenario.summary?.currentKLB, 2), ''],
-                              ['Parkir', scenarioDelta(currentScenarioSummary.parkingCount, selectedScenario.summary?.parkingCount, 0), ' unit']
-                            ].map(([label, delta, unit]) => <div key={label} className="p-4 bg-white"><span className="block text-[9px] uppercase tracking-widest font-black text-slate-400">Δ {label}</span><b className={`block mt-1 text-base font-mono ${delta === 'Sama' ? 'text-slate-500' : delta.startsWith('+') ? 'text-emerald-600' : 'text-amber-600'}`}>{delta}{delta === 'Sama' ? '' : unit}</b></div>)}
+                              ['Parkir', scenarioDelta(currentScenarioSummary.parkingCount, selectedScenario.summary?.parkingCount, 0), ' unit'],
+                              ['Biaya', scenarioCurrencyDelta(currentScenarioSummary.roughCostTotal, selectedScenario.summary?.roughCostTotal), '']
+                            ].map(([label, delta, unit]) => <div key={label} className="p-4 bg-white"><span className="block text-[9px] uppercase tracking-widest font-black text-slate-400">Δ {label}</span><b className={`block mt-1 text-base font-mono ${delta === 'Sama' || delta === '—' ? 'text-slate-500' : delta.startsWith('+') ? 'text-emerald-600' : 'text-amber-600'}`}>{delta}{delta === 'Sama' || delta === '—' ? '' : unit}</b></div>)}
                           </div>
                         </section>
                       )}
@@ -4639,7 +4973,7 @@
                                 <span className="px-2 py-1 rounded-full bg-slate-100 text-slate-500 text-[8px] font-black uppercase">{scenario.visualMode === 'custom' ? 'Custom' : '1:1'}</span>
                               </div>
                               <div className="grid grid-cols-4 gap-2 mt-3">
-                                {[['GFA', `${(scenario.summary?.brutoTotal || 0).toFixed(0)}`], ['KLB', `${(scenario.summary?.currentKLB || 0).toFixed(2)}`], ['Parkir', scenario.summary?.parkingCount || 0], ['Lantai', scenario.summary?.floorCount || 0]].map(([label, value]) => <div key={label}><span className="block text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</span><b className="block mt-0.5 text-xs font-mono text-slate-700">{value}</b></div>)}
+                                {[['GFA', `${(scenario.summary?.brutoTotal || 0).toFixed(0)}`], ['KLB', `${(scenario.summary?.currentKLB || 0).toFixed(2)}`], ['Parkir', scenario.summary?.parkingCount || 0], ['Biaya', scenario.summary?.roughCostTotal === undefined ? '—' : formatCurrencyCompact(scenario.summary.roughCostTotal)]].map(([label, value]) => <div key={label}><span className="block text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</span><b className="block mt-0.5 text-xs font-mono text-slate-700">{value}</b></div>)}
                               </div>
                               <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
                                 <button type="button" onClick={() => restoreDesignScenario(scenario.id)} className="px-3 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black">Pulihkan</button>
