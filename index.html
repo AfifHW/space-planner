@@ -31,6 +31,9 @@
     <!-- Babel & Lucide Icons -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js" crossorigin></script>
     <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.344.0/dist/umd/lucide-react.min.js" crossorigin></script>
+    <!-- Three.js r128 + OrbitControls (UMD, no build step) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" crossorigin></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700;800&display=swap');
@@ -74,7 +77,7 @@
         .glass-panel {
             background: rgba(255, 255, 255, 0.82);
             backdrop-filter: blur(14px);
-            border-color: rgba(226, 207, 215, 0.78);
+            border-color: rgba(219, 231, 243, 0.88);
         }
 
         .bg-white,
@@ -86,17 +89,17 @@
         }
 
         .bg-zinc-100 {
-            background-color: rgba(255, 240, 247, 0.66) !important;
+            background-color: rgba(239, 246, 255, 0.76) !important;
             backdrop-filter: blur(14px) saturate(1.12);
             -webkit-backdrop-filter: blur(14px) saturate(1.12);
         }
 
         .shadow-sm {
-            box-shadow: 0 12px 34px rgba(133, 114, 120, 0.10) !important;
+            box-shadow: 0 12px 34px rgba(30, 64, 175, 0.08) !important;
         }
 
         .shadow-md {
-            box-shadow: 0 18px 42px rgba(133, 114, 120, 0.14) !important;
+            box-shadow: 0 18px 42px rgba(30, 64, 175, 0.12) !important;
         }
 
         .rounded-xl,
@@ -108,7 +111,7 @@
         textarea,
         select {
             background-color: rgba(255, 255, 255, 0.68) !important;
-            border-color: rgba(234, 213, 220, 0.94) !important;
+            border-color: rgba(203, 213, 225, 0.94) !important;
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
         }
@@ -119,7 +122,7 @@
         tr,
         td,
         th {
-            border-color: rgba(234, 213, 220, 0.82) !important;
+            border-color: rgba(219, 231, 243, 0.92) !important;
         }
 
         main article,
@@ -127,13 +130,13 @@
         .rounded-xl.border,
         .rounded-lg.border,
         .rounded-md.border {
-            box-shadow: 0 16px 42px rgba(133, 114, 120, 0.10);
+            box-shadow: 0 16px 42px rgba(30, 64, 175, 0.08);
         }
 
         header {
             background: rgba(239, 246, 252, 0.94) !important;
             border-color: var(--arch-line) !important;
-            box-shadow: 0 10px 28px rgba(133, 114, 120, 0.10) !important;
+            box-shadow: 0 10px 28px rgba(30, 64, 175, 0.08) !important;
         }
 
         header .bg-zinc-800,
@@ -164,7 +167,7 @@
 
         .focus\:ring-blue-500:focus,
         .focus\:ring-blue-400:focus {
-            --tw-ring-color: rgba(193, 11, 114, 0.30) !important;
+            --tw-ring-color: rgba(37, 99, 235, 0.30) !important;
         }
 
         section[aria-label="Alur Kerja"] {
@@ -195,7 +198,7 @@
 
         section[aria-label="Dashboard Kawasan"] > div {
             border-width: 1px !important;
-            box-shadow: 0 12px 28px rgba(133, 114, 120, 0.08);
+            box-shadow: 0 12px 28px rgba(30, 64, 175, 0.07);
         }
 
         section[aria-label="Dashboard Kawasan"] > div:nth-child(1) {
@@ -473,6 +476,7 @@
             { id: 'pr1', name: 'Kebutuhan Mobil', vehicleType: 'Mobil', calcMethod: 'ratio', basis: 'gfa', targetZoneIds: [], ratio: 100, areaPerVehicle: 25, targetBuildingIds: [] },
             { id: 'pr2', name: 'Kebutuhan Motor', vehicleType: 'Motor', calcMethod: 'ratio', basis: 'gfa', targetZoneIds: [], ratio: 50, areaPerVehicle: 2, targetBuildingIds: [] }
           ],
+          designScenarios: [],
           buildings: [
             { id: 'b1', name: 'Gedung Utama', kdbFloorId: 'f1', ktbFloorId: '', notes: '' },
             { id: 'b2', name: 'Gedung Penunjang', kdbFloorId: 'f3', ktbFloorId: '', notes: '' }
@@ -496,6 +500,7 @@
               const parsed = JSON.parse(saved);
               if (parsed && parsed.buildings && parsed.floors) {
                   if(!parsed.parkingRules) parsed.parkingRules = INITIAL_APP_STATE.parkingRules;
+                  if(!Array.isArray(parsed.designScenarios)) parsed.designScenarios = [];
                   parsed.parkingRules = parsed.parkingRules.map(pr => {
                       if (pr.targetZoneId !== undefined) { pr.targetZoneIds = pr.targetZoneId ? [pr.targetZoneId] : []; delete pr.targetZoneId; }
                       if (!pr.targetZoneIds) pr.targetZoneIds = [];
@@ -546,12 +551,1211 @@
           return [state, set, undo, redo, past.length > 0, future.length > 0];
         };
 
+        // --- VISUAL TAB: ISOMETRIC MASSING VIEWER ---
+        const getVisualFloorDims = (building, visualMode) => (
+          building.floors
+            .filter(f => f.bruto > 0)
+            .map(f => {
+              const isCustom = visualMode === 'custom' && Number(f.frontWidth) > 0;
+              const dimW = isCustom ? Number(f.frontWidth) : Math.sqrt(f.bruto);
+              const dimL = isCustom ? (f.bruto / dimW) : Math.sqrt(f.bruto);
+              return { ...f, dimW, dimL, isCustom };
+            })
+        );
+
+        const isWebGLAvailable = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            return !!(window.THREE && window.THREE.OrbitControls && (
+              window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl'))
+            ));
+          } catch (error) {
+            return false;
+          }
+        };
+
+        const VisualIcon = ({ type }) => {
+          const paths = {
+            plus: <><path d="M12 5v14M5 12h14" /></>,
+            minus: <path d="M5 12h14" />,
+            reset: <><path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.68" /><path d="M4 4v4.68h4.68" /></>,
+            wire: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M9 4v16M15 4v16M4 15h16" /></>,
+            eye: <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
+            expand: <><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" /></>,
+            building: <><path d="M5 21V5l7-3 7 3v16" /><path d="M9 8h2M14 8h2M9 12h2M14 12h2M9 16h2M14 16h2M3 21h18" /></>
+          };
+          return <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type]}</svg>;
+        };
+
+        const LegacyFloorPlans = ({ buildings, visualMode, setVisualMode, updateFloorConfig }) => (
+          <div className="ssp-plan-list">
+            {buildings.map(b => {
+              const floorDims = b.floors;
+              const maxDim = Math.max(...floorDims.map(f => Math.max(f.dimW, f.dimL)), 1);
+              const MAX_BOX_SIZE = 220;
+              return (
+                <div key={b.id} className="ssp-plan-building print:break-inside-avoid">
+                  <h4>{b.name}</h4>
+                  <div className="ssp-plan-grid">
+                    {floorDims.map(f => {
+                      const boxWidth = (f.dimW / maxDim) * MAX_BOX_SIZE;
+                      const boxHeight = (f.dimL / maxDim) * MAX_BOX_SIZE;
+                      const planZoneTotal = f.zoneBreakdown.reduce((sum, z) => sum + (z.brutoArea > 0 ? z.brutoArea : 0), 0);
+                      return (
+                        <div key={f.id} className="ssp-plan-card print:break-inside-avoid" style={{ width: Math.max(boxWidth + 78, 190) + 'px' }}>
+                          <div className="ssp-plan-drawing">
+                            <div className="ssp-plan-box" style={{ width: `${boxWidth}px`, height: `${boxHeight}px` }}>
+                              {f.zoneBreakdown.filter(z => z.brutoArea > 0).map(z => {
+                                const zoneRatio = planZoneTotal > 0 ? z.brutoArea / planZoneTotal : 0;
+                                const isTiny = zoneRatio < 0.16;
+                                return (
+                                  <div key={z.id} className="ssp-plan-zone group" style={{ height: `${Math.max(zoneRatio * 100, 8)}%`, backgroundColor: hexToRgba(z.colorHex, 0.82) }}>
+                                    <span className={isTiny ? 'ssp-zone-tiny' : ''}>{z.name}</span>
+                                    {!isTiny && <small>{(zoneRatio * 100).toFixed(0)}%</small>}
+                                    <div className="ssp-zone-tooltip">
+                                      <b>{z.name}</b><em>{z.brutoArea.toFixed(1)} m²</em>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="ssp-dim-v-line"></div><div className="ssp-dim-v-top"></div><div className="ssp-dim-v-bottom"></div>
+                            <div className="ssp-dim-v-text">{f.dimL.toFixed(1)} m</div>
+                            <div className="ssp-dim-h-line"></div><div className="ssp-dim-h-left"></div><div className="ssp-dim-h-right"></div>
+                            <div className="ssp-dim-h-text">{f.dimW.toFixed(1)} m</div>
+                          </div>
+                          <div className="ssp-plan-info">
+                            <h5 title={f.name}>{f.name}</h5>
+                            {visualMode === 'custom' && (
+                              <div className="ssp-width-input print:hidden" data-html2canvas-ignore="true">
+                                <span>Lebar (W):</span>
+                                <input type="number" step="0.5" value={f.frontWidth || ''} onChange={(e) => updateFloorConfig(f.id, 'frontWidth', e.target.value)} placeholder="Mtr" />
+                              </div>
+                            )}
+                            <div className="ssp-dim-pill">~ {f.dimW.toFixed(1)} <small>x</small> {f.dimL.toFixed(1)} <small>m</small></div>
+                            <p>GFA: <b>{f.bruto.toFixed(1)} m²</b></p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+
+        const MassingScene = ({
+          buildings, viewMode, environment, selectedBuildingId, selectedFloorId,
+          onSelectBuilding, onSelectFloor, wireframe, labelsVisible, resetToken,
+          focusRequest, zoomRequest, isolateFloor, exploded
+        }) => {
+          const hostRef = useRef(null);
+          const canvasRef = useRef(null);
+          const snapshotRef = useRef(null);
+          const apiRef = useRef(null);
+          const selectedRef = useRef({ buildingId: selectedBuildingId, floorId: selectedFloorId });
+          const isolateRef = useRef(isolateFloor);
+          const explodedRef = useRef(exploded);
+          const handlersRef = useRef({ onSelectBuilding, onSelectFloor });
+
+          useEffect(() => {
+            selectedRef.current = { buildingId: selectedBuildingId, floorId: selectedFloorId };
+            if (apiRef.current) apiRef.current.applySelection();
+          }, [selectedBuildingId, selectedFloorId]);
+          useEffect(() => {
+            isolateRef.current = isolateFloor;
+            if (apiRef.current) apiRef.current.applySelection();
+          }, [isolateFloor]);
+          useEffect(() => {
+            explodedRef.current = exploded;
+            if (apiRef.current) apiRef.current.setExploded(exploded);
+          }, [exploded]);
+
+          useEffect(() => { handlersRef.current = { onSelectBuilding, onSelectFloor }; }, [onSelectBuilding, onSelectFloor]);
+          useEffect(() => { if (apiRef.current) apiRef.current.setWireframe(wireframe); }, [wireframe]);
+          useEffect(() => { if (apiRef.current) apiRef.current.setEnvironment(environment); }, [environment]);
+          useEffect(() => { if (apiRef.current && resetToken) apiRef.current.resetCamera(); }, [resetToken]);
+          useEffect(() => {
+            if (apiRef.current && focusRequest?.id) apiRef.current.focusBuilding(focusRequest.id);
+          }, [focusRequest]);
+          useEffect(() => {
+            if (apiRef.current && zoomRequest?.factor) apiRef.current.zoom(zoomRequest.factor);
+          }, [zoomRequest]);
+
+          useEffect(() => {
+            const THREE = window.THREE;
+            const host = hostRef.current;
+            const canvas = canvasRef.current;
+            if (!THREE || !THREE.OrbitControls || !host || !canvas || buildings.length === 0) return undefined;
+
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.02;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            const scene = new THREE.Scene();
+            scene.fog = null;
+
+            const interactiveMeshes = [];
+            const floorGroups = [];
+            const buildingAnchors = {};
+            const floorDimensionAnchors = {};
+            const dimensionGuides = [];
+            const materialSet = new Set();
+            const textureSet = new Set();
+            const maxFloorW = Math.max(...buildings.flatMap(b => b.floors.map(f => f.dimW)), 12);
+            const maxFloorL = Math.max(...buildings.flatMap(b => b.floors.map(f => f.dimL)), 12);
+            const maxBuildingH = Math.max(...buildings.map(b => Math.max(b.heightAbove || 0, 8)), 8);
+            const cellSize = Math.max(maxFloorW, maxFloorL) + Math.max(12, Math.max(maxFloorW, maxFloorL) * 0.35);
+            const columns = Math.ceil(Math.sqrt(buildings.length));
+            const rows = Math.ceil(buildings.length / columns);
+            const siteW = Math.max(columns * cellSize + 26, 58);
+            const siteD = Math.max(rows * cellSize + 26, 58);
+            const worldExtent = Math.max(siteW, siteD, maxBuildingH * 1.65);
+
+            const camera = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, worldExtent * 12);
+            const defaultTarget = new THREE.Vector3(0, Math.max(2, maxBuildingH * 0.18), 0);
+            const cameraDistance = worldExtent * 1.7;
+            scene.fog = new THREE.Fog(0xedf4fb, cameraDistance * 1.15, cameraDistance * 3.2);
+            const elevation = THREE.MathUtils.degToRad(35);
+            const horizontal = Math.cos(elevation) * cameraDistance;
+            const defaultPosition = new THREE.Vector3(
+              horizontal * Math.SQRT1_2,
+              Math.sin(elevation) * cameraDistance,
+              horizontal * Math.SQRT1_2
+            ).add(defaultTarget);
+            camera.position.copy(defaultPosition);
+
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.075;
+            controls.enablePan = true;
+            controls.minZoom = 0.38;
+            controls.maxZoom = 3.5;
+            controls.minPolarAngle = THREE.MathUtils.degToRad(18);
+            controls.maxPolarAngle = THREE.MathUtils.degToRad(82);
+            controls.target.copy(defaultTarget);
+            controls.update();
+
+            const hemi = new THREE.HemisphereLight(0xf8fff9, 0x708276, 1.0);
+            scene.add(hemi);
+            const sun = new THREE.DirectionalLight(0xfff0cf, 1.42);
+            sun.position.set(worldExtent * 0.7, worldExtent * 1.25, worldExtent * 0.42);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(2048, 2048);
+            sun.shadow.camera.left = -worldExtent;
+            sun.shadow.camera.right = worldExtent;
+            sun.shadow.camera.top = worldExtent;
+            sun.shadow.camera.bottom = -worldExtent;
+            sun.shadow.bias = -0.0004;
+            scene.add(sun);
+            const fill = new THREE.DirectionalLight(0xa9c8ff, 0.45);
+            fill.position.set(-worldExtent, worldExtent * 0.45, -worldExtent * 0.8);
+            scene.add(fill);
+
+            const roundedShape = (width, depth, radius) => {
+              const shape = new THREE.Shape();
+              const x = -width / 2, y = -depth / 2;
+              shape.moveTo(x + radius, y);
+              shape.lineTo(x + width - radius, y);
+              shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+              shape.lineTo(x + width, y + depth - radius);
+              shape.quadraticCurveTo(x + width, y + depth, x + width - radius, y + depth);
+              shape.lineTo(x + radius, y + depth);
+              shape.quadraticCurveTo(x, y + depth, x, y + depth - radius);
+              shape.lineTo(x, y + radius);
+              shape.quadraticCurveTo(x, y, x + radius, y);
+              return shape;
+            };
+
+            const makePlane = (width, depth, radius, color, y) => {
+              const geometry = new THREE.ShapeGeometry(roundedShape(width, depth, radius));
+              geometry.rotateX(-Math.PI / 2);
+              const material = new THREE.MeshStandardMaterial({ color, roughness: 0.92, metalness: 0.02 });
+              materialSet.add(material);
+              const mesh = new THREE.Mesh(geometry, material);
+              mesh.position.y = y;
+              mesh.receiveShadow = true;
+              scene.add(mesh);
+              return mesh;
+            };
+
+            makePlane(siteW + 10, siteD + 10, 8, 0xaeb9c8, -0.22);
+            makePlane(siteW, siteD, 6, 0xc4cfdd, -0.18);
+            makePlane(siteW - 13, siteD - 13, 4.5, 0xe1eaf3, -0.12);
+
+            const laneMaterial = new THREE.MeshStandardMaterial({ color: 0xf7f6ed, roughness: 0.85 });
+            materialSet.add(laneMaterial);
+            const dashGeometry = new THREE.BoxGeometry(3.2, 0.04, 0.2);
+            const dashCountPerSide = Math.max(8, Math.round(siteW / 8));
+            const laneDashes = new THREE.InstancedMesh(dashGeometry, laneMaterial, dashCountPerSide * 2 + Math.max(8, Math.round(siteD / 8)) * 2);
+            let dashIndex = 0;
+            const matrix = new THREE.Matrix4();
+            for (let i = 0; i < dashCountPerSide; i++) {
+              const x = -siteW / 2 + 5 + i * ((siteW - 10) / Math.max(1, dashCountPerSide - 1));
+              matrix.makeTranslation(x, -0.075, -siteD / 2 + 4.4); laneDashes.setMatrixAt(dashIndex++, matrix);
+              matrix.makeTranslation(x, -0.075, siteD / 2 - 4.4); laneDashes.setMatrixAt(dashIndex++, matrix);
+            }
+            const dashDepthCount = Math.max(8, Math.round(siteD / 8));
+            const rotateDash = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+            for (let i = 0; i < dashDepthCount; i++) {
+              const z = -siteD / 2 + 5 + i * ((siteD - 10) / Math.max(1, dashDepthCount - 1));
+              matrix.makeTranslation(-siteW / 2 + 4.4, -0.075, z).multiply(rotateDash); laneDashes.setMatrixAt(dashIndex++, matrix);
+              matrix.makeTranslation(siteW / 2 - 4.4, -0.075, z).multiply(rotateDash); laneDashes.setMatrixAt(dashIndex++, matrix);
+            }
+            laneDashes.instanceMatrix.needsUpdate = true;
+            scene.add(laneDashes);
+
+            const windowCanvas = document.createElement('canvas');
+            windowCanvas.width = 128; windowCanvas.height = 128;
+            const ctx = windowCanvas.getContext('2d');
+            ctx.fillStyle = '#cbd8da'; ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = '#9ab0b6';
+            for (let y = 18; y < 112; y += 30) ctx.fillRect(0, y, 128, 10);
+            ctx.fillStyle = 'rgba(255,255,255,.58)';
+            for (let x = 8; x < 128; x += 24) ctx.fillRect(x, 18, 3, 10);
+            ctx.fillStyle = 'rgba(68,91,99,.36)'; ctx.fillRect(0, 114, 128, 5);
+            const baseWindowTexture = new THREE.CanvasTexture(windowCanvas);
+            baseWindowTexture.wrapS = baseWindowTexture.wrapT = THREE.RepeatWrapping;
+            baseWindowTexture.encoding = THREE.sRGBEncoding;
+            textureSet.add(baseWindowTexture);
+
+            const createMaterial = (color, opacity, withWindows, dimW, floorHeight) => {
+              let map = null;
+              if (withWindows) {
+                map = baseWindowTexture.clone();
+                map.needsUpdate = true;
+                map.repeat.set(Math.max(1, dimW / 11), Math.max(0.5, floorHeight / 3.2));
+                textureSet.add(map);
+              }
+              const displayColor = new THREE.Color(color);
+              const hsl = {};
+              displayColor.getHSL(hsl);
+              if (hsl.s > 0.08) displayColor.setHSL(hsl.h, Math.max(0.68, hsl.s), THREE.MathUtils.clamp(hsl.l, 0.38, 0.56));
+              const material = new THREE.MeshStandardMaterial({
+                color: displayColor, map, roughness: withWindows ? 0.42 : 0.66, metalness: withWindows ? 0.08 : 0.01,
+                transparent: opacity < 1, opacity, depthWrite: opacity > 0.62,
+                emissive: 0x000000, emissiveIntensity: 0
+              });
+              material.userData.baseOpacity = opacity;
+              materialSet.add(material);
+              return material;
+            };
+
+            buildings.forEach((building, buildingIndex) => {
+              const col = buildingIndex % columns;
+              const row = Math.floor(buildingIndex / columns);
+              const posX = (col - (columns - 1) / 2) * cellSize;
+              const posZ = (row - (rows - 1) / 2) * cellSize;
+              const buildingGroup = new THREE.Group();
+              buildingGroup.position.set(posX, 0, posZ);
+              scene.add(buildingGroup);
+              let aboveY = 0;
+              let belowY = 0;
+              const aboveFloors = building.floors.filter(f => !f.isBasement);
+              const basementFloors = building.floors.filter(f => f.isBasement);
+              const orderedFloors = [...aboveFloors, ...basementFloors];
+              let aboveOrder = 0;
+              let basementOrder = 0;
+
+              orderedFloors.forEach((floor, floorIndex) => {
+                const floorHeight = Math.abs(Number(floor.floorHeight) || 0);
+                const geometryHeight = Math.max(floorHeight, 0.01);
+                const centerY = floor.isBasement ? -(belowY + floorHeight / 2) : (aboveY + floorHeight / 2);
+                if (floor.isBasement) belowY += floorHeight; else aboveY += floorHeight;
+                const floorGroup = new THREE.Group();
+                const introOffset = (!reducedMotion && !floor.isBasement) ? -Math.min(9, centerY + 2) : 0;
+                const explodeY = floor.isBasement ? -(++basementOrder * 2.1) : (aboveOrder++ * 2.1);
+                floorGroup.userData = { initialY: introOffset, startAt: floorIndex * 55, isBasement: floor.isBasement, buildingId: building.id, floorId: floor.id, explodeY };
+                floorGroup.position.y = introOffset;
+                buildingGroup.add(floorGroup);
+
+                const validZones = floor.zoneBreakdown.filter(z => z.brutoArea > 0);
+                const zoneTotal = validZones.reduce((sum, z) => sum + z.brutoArea, 0);
+                const segmentSpecs = zoneTotal > 0
+                  ? validZones.map(z => ({ zone: z, ratio: z.brutoArea / zoneTotal }))
+                  : [{ zone: null, ratio: 1 }];
+                let cursorX = -floor.dimW / 2;
+                segmentSpecs.forEach((segment, segmentIndex) => {
+                  const segmentW = Math.max(0.05, floor.dimW * segment.ratio);
+                  const geometry = new THREE.BoxGeometry(segmentW, geometryHeight, floor.dimL);
+                  const zoneColor = segment.zone?.colorHex || '#afc2c6';
+                  const opacity = floor.isBasement ? 0.42 : 1;
+                  const material = createMaterial(zoneColor, opacity, false, segmentW, geometryHeight);
+                  const mesh = new THREE.Mesh(geometry, material);
+                  mesh.position.set(cursorX + segmentW / 2, centerY, 0);
+                  mesh.castShadow = !floor.isBasement;
+                  mesh.receiveShadow = true;
+                  mesh.userData = { buildingId: building.id, floorId: floor.id, zoneId: segment.zone?.id || null };
+                  floorGroup.add(mesh);
+                  interactiveMeshes.push(mesh);
+                  cursorX += segmentW;
+                });
+
+                const edgeSourceGeometry = new THREE.BoxGeometry(floor.dimW, geometryHeight, floor.dimL);
+                const edgeGeometry = new THREE.EdgesGeometry(edgeSourceGeometry, 20);
+                edgeSourceGeometry.dispose();
+                const edgeMaterial = new THREE.LineBasicMaterial({ color: floor.isBasement ? 0x64748b : 0x334155, transparent: true, opacity: floor.isBasement ? 0.5 : 0.76 });
+                edgeMaterial.userData.isFloorEdge = true;
+                edgeMaterial.userData.baseOpacity = edgeMaterial.opacity;
+                materialSet.add(edgeMaterial);
+                const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
+                edges.position.y = centerY;
+                floorGroup.add(edges);
+
+                const guideOffset = Math.max(2.2, Math.min(3.4, Math.max(floor.dimW, floor.dimL) * 0.08));
+                const guideY = centerY + geometryHeight / 2 + 0.28;
+                const halfW = floor.dimW / 2;
+                const halfL = floor.dimL / 2;
+                const guideMaterial = new THREE.LineBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.98 });
+                materialSet.add(guideMaterial);
+                const guidePoints = [
+                  new THREE.Vector3(-halfW, guideY, halfL + guideOffset), new THREE.Vector3(halfW, guideY, halfL + guideOffset),
+                  new THREE.Vector3(-halfW, guideY, halfL + guideOffset - 0.85), new THREE.Vector3(-halfW, guideY, halfL + guideOffset + 0.85),
+                  new THREE.Vector3(halfW, guideY, halfL + guideOffset - 0.85), new THREE.Vector3(halfW, guideY, halfL + guideOffset + 0.85),
+                  new THREE.Vector3(-halfW - guideOffset, guideY, -halfL), new THREE.Vector3(-halfW - guideOffset, guideY, halfL),
+                  new THREE.Vector3(-halfW - guideOffset - 0.85, guideY, -halfL), new THREE.Vector3(-halfW - guideOffset + 0.85, guideY, -halfL),
+                  new THREE.Vector3(-halfW - guideOffset - 0.85, guideY, halfL), new THREE.Vector3(-halfW - guideOffset + 0.85, guideY, halfL),
+                  new THREE.Vector3(halfW + guideOffset, centerY - geometryHeight / 2, -halfL - guideOffset), new THREE.Vector3(halfW + guideOffset, centerY + geometryHeight / 2, -halfL - guideOffset),
+                  new THREE.Vector3(halfW + guideOffset - 0.8, centerY - geometryHeight / 2, -halfL - guideOffset), new THREE.Vector3(halfW + guideOffset + 0.8, centerY - geometryHeight / 2, -halfL - guideOffset),
+                  new THREE.Vector3(halfW + guideOffset - 0.8, centerY + geometryHeight / 2, -halfL - guideOffset), new THREE.Vector3(halfW + guideOffset + 0.8, centerY + geometryHeight / 2, -halfL - guideOffset)
+                ];
+                const guideGeometry = new THREE.BufferGeometry().setFromPoints(guidePoints);
+                const dimensionGuide = new THREE.LineSegments(guideGeometry, guideMaterial);
+                dimensionGuide.visible = false;
+                dimensionGuide.userData.floorId = floor.id;
+                floorGroup.add(dimensionGuide);
+                dimensionGuides.push(dimensionGuide);
+                floorDimensionAnchors[floor.id] = {
+                  widthPoint: new THREE.Vector3(posX, guideY, posZ + halfL + guideOffset),
+                  lengthPoint: new THREE.Vector3(posX - halfW - guideOffset, guideY, posZ),
+                  heightPoint: new THREE.Vector3(posX + halfW + guideOffset, centerY, posZ - halfL - guideOffset),
+                  baseY: { width: guideY, length: guideY, height: centerY },
+                  explodeY
+                };
+                floorGroups.push(floorGroup);
+              });
+
+              buildingAnchors[building.id] = {
+                point: new THREE.Vector3(posX, Math.max(aboveY + 4.2, 6), posZ),
+                focus: new THREE.Vector3(posX, Math.max(aboveY * 0.34, 2), posZ),
+                height: Math.max(aboveY, 8), extent: Math.max(...building.floors.map(f => Math.max(f.dimW, f.dimL)), aboveY * 0.7, 10)
+              };
+            });
+
+            const treeCount = 32;
+            const trunkGeometry = new THREE.CylinderGeometry(0.18, 0.25, 1.5, 7);
+            const crownGeometry = new THREE.SphereGeometry(0.85, 9, 7);
+            const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x8c7658, roughness: 1 });
+            const crownMaterial = new THREE.MeshStandardMaterial({ color: 0x568566, roughness: 0.95 });
+            materialSet.add(trunkMaterial); materialSet.add(crownMaterial);
+            const trunks = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, treeCount);
+            const crowns = new THREE.InstancedMesh(crownGeometry, crownMaterial, treeCount);
+            const treeMatrix = new THREE.Matrix4();
+            const treeScale = new THREE.Matrix4();
+            for (let i = 0; i < treeCount; i++) {
+              const side = i % 4;
+              const slot = Math.floor(i / 4);
+              const t = (slot + 0.5) / (treeCount / 4);
+              let x, z;
+              if (side === 0) { x = -siteW / 2 + 9 + t * (siteW - 18); z = -siteD / 2 + 8.2; }
+              if (side === 1) { x = siteW / 2 - 8.2; z = -siteD / 2 + 9 + t * (siteD - 18); }
+              if (side === 2) { x = siteW / 2 - 9 - t * (siteW - 18); z = siteD / 2 - 8.2; }
+              if (side === 3) { x = -siteW / 2 + 8.2; z = siteD / 2 - 9 - t * (siteD - 18); }
+              const scale = 0.78 + ((i * 17) % 7) * 0.045;
+              treeMatrix.makeTranslation(x, 0.63, z); trunks.setMatrixAt(i, treeMatrix);
+              treeScale.makeScale(scale, scale * 1.08, scale);
+              treeMatrix.makeTranslation(x, 1.75 * scale, z).multiply(treeScale); crowns.setMatrixAt(i, treeMatrix);
+            }
+            trunks.castShadow = crowns.castShadow = true;
+            trunks.instanceMatrix.needsUpdate = crowns.instanceMatrix.needsUpdate = true;
+            scene.add(trunks, crowns);
+
+            const raycaster = new THREE.Raycaster();
+            const pointer = new THREE.Vector2();
+            let hoveredMesh = null;
+            let rafId = 0;
+            let disposed = false;
+            let interactionUntil = 0;
+            let introStart = performance.now();
+            let cameraTween = null;
+            let snapshotTimer = null;
+
+            const captureSnapshot = () => {
+              if (disposed || !snapshotRef.current) return;
+              try { snapshotRef.current.src = renderer.domElement.toDataURL('image/png'); } catch (error) { /* Canvas snapshot is best-effort. */ }
+            };
+
+            const updateLabels = () => {
+              if (!hostRef.current) return;
+              const rect = renderer.domElement.getBoundingClientRect();
+              Object.entries(buildingAnchors).forEach(([id, anchor]) => {
+                const el = hostRef.current.querySelector(`[data-building-label="${id}"]`);
+                if (!el) return;
+                const projected = anchor.point.clone().project(camera);
+                const visible = projected.z > -1 && projected.z < 1;
+                el.style.display = visible ? '' : 'none';
+                if (visible) el.style.transform = `translate(-50%, -100%) translate(${(projected.x * 0.5 + 0.5) * rect.width}px, ${(-projected.y * 0.5 + 0.5) * rect.height}px)`;
+              });
+              const selectedDimensionAnchor = floorDimensionAnchors[selectedRef.current.floorId];
+              [['w', selectedDimensionAnchor?.widthPoint], ['l', selectedDimensionAnchor?.lengthPoint], ['h', selectedDimensionAnchor?.heightPoint]].forEach(([axis, point]) => {
+                const dimensionEl = hostRef.current.querySelector(`[data-selected-dimension="${axis}"]`);
+                if (!dimensionEl || !point) return;
+                const dimensionProjected = point.clone().project(camera);
+                const dimensionVisible = dimensionProjected.z > -1 && dimensionProjected.z < 1;
+                dimensionEl.style.display = dimensionVisible ? '' : 'none';
+                if (dimensionVisible) dimensionEl.style.transform = `translate(-50%, -50%) translate(${(dimensionProjected.x * 0.5 + 0.5) * rect.width}px, ${(-dimensionProjected.y * 0.5 + 0.5) * rect.height}px)`;
+              });
+            };
+
+            const scheduleSnapshot = () => {
+              window.clearTimeout(snapshotTimer);
+              snapshotTimer = window.setTimeout(captureSnapshot, 150);
+            };
+
+            const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+            const renderFrame = (time) => {
+              rafId = 0;
+              if (disposed) return;
+              let keepRendering = false;
+              if (!reducedMotion) {
+                floorGroups.forEach(group => {
+                  if (explodedRef.current) { group.position.y = group.userData.explodeY; return; }
+                  if (group.userData.isBasement || group.position.y === 0) return;
+                  const elapsed = time - introStart - group.userData.startAt;
+                  if (elapsed < 0) { keepRendering = true; return; }
+                  const progress = Math.min(1, elapsed / 600);
+                  group.position.y = THREE.MathUtils.lerp(group.userData.initialY, 0, easeOutCubic(progress));
+                  if (progress >= 1 || Math.abs(group.position.y) < 0.01) group.position.y = 0;
+                  else keepRendering = true;
+                });
+              }
+              if (cameraTween) {
+                const progress = Math.min(1, (time - cameraTween.start) / cameraTween.duration);
+                const eased = easeOutCubic(progress);
+                camera.position.lerpVectors(cameraTween.fromPosition, cameraTween.toPosition, eased);
+                controls.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, eased);
+                camera.zoom = THREE.MathUtils.lerp(cameraTween.fromZoom, cameraTween.toZoom, eased);
+                camera.updateProjectionMatrix();
+                if (progress >= 1) cameraTween = null; else keepRendering = true;
+              }
+              if (time < interactionUntil) { controls.update(); keepRendering = true; }
+              renderer.render(scene, camera);
+              updateLabels();
+              if (keepRendering) invalidate(); else scheduleSnapshot();
+            };
+
+            const invalidate = () => { if (!rafId && !disposed) rafId = requestAnimationFrame(renderFrame); };
+            const startCameraTween = (toPosition, toTarget, toZoom) => {
+              if (reducedMotion) {
+                camera.position.copy(toPosition); controls.target.copy(toTarget); camera.zoom = toZoom; camera.updateProjectionMatrix(); controls.update(); invalidate();
+                return;
+              }
+              cameraTween = {
+                start: performance.now(), duration: 720,
+                fromPosition: camera.position.clone(), toPosition: toPosition.clone(),
+                fromTarget: controls.target.clone(), toTarget: toTarget.clone(),
+                fromZoom: camera.zoom, toZoom
+              };
+              invalidate();
+            };
+
+            const updateFrustum = () => {
+              const width = Math.max(1, host.clientWidth);
+              const height = Math.max(1, host.clientHeight);
+              renderer.setSize(width, height, false);
+              const aspect = width / height;
+              const verticalSize = worldExtent * 0.84;
+              camera.left = -verticalSize * aspect / 2;
+              camera.right = verticalSize * aspect / 2;
+              camera.top = verticalSize / 2;
+              camera.bottom = -verticalSize / 2;
+              camera.updateProjectionMatrix();
+              invalidate();
+            };
+
+            const clearHover = () => {
+              if (!hoveredMesh) return;
+              hoveredMesh.material.emissive.setHex(0x000000);
+              hoveredMesh.material.emissiveIntensity = 0;
+              hoveredMesh = null;
+              renderer.domElement.style.cursor = 'grab';
+              invalidate();
+            };
+
+            const pick = (event) => {
+              const rect = renderer.domElement.getBoundingClientRect();
+              pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+              pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+              raycaster.setFromCamera(pointer, camera);
+              return raycaster.intersectObjects(interactiveMeshes, false).find(hit => hit.object.parent?.visible !== false)?.object || null;
+            };
+
+            const handlePointerMove = (event) => {
+              const hit = pick(event);
+              if (hit === hoveredMesh) return;
+              clearHover();
+              if (hit) {
+                hoveredMesh = hit;
+                hit.material.emissive.setHex(0xffffff);
+                hit.material.emissiveIntensity = 0.13;
+                renderer.domElement.style.cursor = 'pointer';
+                invalidate();
+              }
+            };
+
+            const handleClick = (event) => {
+              const hit = pick(event);
+              if (!hit) return;
+              const { buildingId, floorId } = hit.userData;
+              if (selectedRef.current.buildingId === buildingId) handlersRef.current.onSelectFloor(floorId);
+              else {
+                handlersRef.current.onSelectBuilding(buildingId);
+                handlersRef.current.onSelectFloor(floorId);
+              }
+            };
+
+            const beginInteraction = () => { interactionUntil = performance.now() + 1000; invalidate(); };
+            const endInteraction = () => { interactionUntil = performance.now() + 560; invalidate(); };
+            renderer.domElement.addEventListener('pointermove', handlePointerMove);
+            renderer.domElement.addEventListener('pointerleave', clearHover);
+            renderer.domElement.addEventListener('click', handleClick);
+            controls.addEventListener('start', beginInteraction);
+            controls.addEventListener('change', beginInteraction);
+            controls.addEventListener('end', endInteraction);
+            window.addEventListener('beforeprint', captureSnapshot);
+
+            const resizeObserver = window.ResizeObserver ? new ResizeObserver(updateFrustum) : null;
+            if (resizeObserver) resizeObserver.observe(host); else window.addEventListener('resize', updateFrustum);
+
+            const applySelection = () => {
+              const selection = selectedRef.current;
+              floorGroups.forEach(group => {
+                group.visible = !(isolateRef.current && selection.floorId) || (group.userData.buildingId === selection.buildingId && group.userData.floorId === selection.floorId);
+              });
+              interactiveMeshes.forEach(mesh => {
+                const material = mesh.material;
+                const isSelectedBuilding = mesh.userData.buildingId === selection.buildingId;
+                const isSelectedFloor = !selection.floorId || mesh.userData.floorId === selection.floorId;
+                const factor = selection.floorId
+                  ? (isSelectedBuilding && isSelectedFloor ? 1 : (isSelectedBuilding ? 0.32 : 0.68))
+                  : (isSelectedBuilding ? 1 : 0.88);
+                material.opacity = Math.max(0.12, material.userData.baseOpacity * factor);
+                material.transparent = material.opacity < 0.999;
+                material.depthWrite = material.opacity > 0.62;
+              });
+              dimensionGuides.forEach(guide => { guide.visible = !!selection.floorId && guide.userData.floorId === selection.floorId; });
+              invalidate();
+            };
+
+            const setEnvironment = (mode) => {
+              const settings = {
+                daylight: { bg: 0xedf4fb, fog: 0xedf4fb, hemiSky: 0xf8fbff, hemiGround: 0x64748b, hemi: 1.0, sun: 0xfff0cf, power: 1.42 }
+              }[mode] || null;
+              if (!settings) return;
+              scene.background = new THREE.Color(settings.bg);
+              if (scene.fog) scene.fog.color.setHex(settings.fog);
+              hemi.color.setHex(settings.hemiSky); hemi.groundColor.setHex(settings.hemiGround); hemi.intensity = settings.hemi;
+              sun.color.setHex(settings.sun); sun.intensity = settings.power;
+              invalidate();
+            };
+
+            apiRef.current = {
+              applySelection,
+              setWireframe: enabled => {
+                materialSet.forEach(material => {
+                  if (material.isMeshStandardMaterial) material.wireframe = false;
+                  if (material.userData?.isFloorEdge) {
+                    material.opacity = enabled ? 1 : material.userData.baseOpacity;
+                    material.transparent = material.opacity < 1;
+                  }
+                });
+                invalidate();
+              },
+              setEnvironment,
+              setExploded: enabled => {
+                floorGroups.forEach(group => {
+                  group.position.y = enabled ? group.userData.explodeY : 0;
+                  const anchor = floorDimensionAnchors[group.userData.floorId];
+                  if (anchor) {
+                    const offset = enabled ? anchor.explodeY : 0;
+                    anchor.widthPoint.y = anchor.baseY.width + offset;
+                    anchor.lengthPoint.y = anchor.baseY.length + offset;
+                    anchor.heightPoint.y = anchor.baseY.height + offset;
+                  }
+                });
+                invalidate();
+              },
+              zoom: factor => { camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, controls.minZoom, controls.maxZoom); camera.updateProjectionMatrix(); invalidate(); },
+              resetCamera: () => startCameraTween(defaultPosition, defaultTarget, 1),
+              focusBuilding: id => {
+                const anchor = buildingAnchors[id];
+                if (!anchor) return;
+                const direction = new THREE.Vector3(1, Math.tan(elevation) * Math.SQRT2, 1).normalize();
+                const targetPosition = anchor.focus.clone().add(direction.multiplyScalar(Math.max(anchor.extent * 2.7, worldExtent * 0.72)));
+                const zoom = THREE.MathUtils.clamp((worldExtent / anchor.extent) * 0.82, 1.15, 3.6);
+                startCameraTween(targetPosition, anchor.focus, zoom);
+              }
+            };
+
+            updateFrustum();
+            setEnvironment(environment);
+            applySelection();
+            apiRef.current.setExploded(exploded);
+            if (selectedRef.current.floorId && selectedRef.current.buildingId) apiRef.current.focusBuilding(selectedRef.current.buildingId);
+            invalidate();
+
+            return () => {
+              disposed = true;
+              apiRef.current = null;
+              cancelAnimationFrame(rafId);
+              window.clearTimeout(snapshotTimer);
+              resizeObserver?.disconnect();
+              if (!resizeObserver) window.removeEventListener('resize', updateFrustum);
+              window.removeEventListener('beforeprint', captureSnapshot);
+              renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+              renderer.domElement.removeEventListener('pointerleave', clearHover);
+              renderer.domElement.removeEventListener('click', handleClick);
+              controls.removeEventListener('start', beginInteraction);
+              controls.removeEventListener('change', beginInteraction);
+              controls.removeEventListener('end', endInteraction);
+              controls.dispose();
+              scene.traverse(object => { if (object.geometry) object.geometry.dispose(); });
+              materialSet.forEach(material => material.dispose());
+              textureSet.forEach(texture => texture.dispose());
+              renderer.dispose();
+            };
+          }, [buildings, viewMode]);
+
+          const selectedDimensionFloor = buildings.flatMap(b => b.floors).find(f => f.id === selectedFloorId) || null;
+
+          return (
+            <div className="ssp-scene-host" ref={hostRef}>
+              <canvas ref={canvasRef} aria-label="Viewer massing tiga dimensi interaktif"></canvas>
+              <img ref={snapshotRef} className="ssp-print-snapshot" alt="Snapshot massing tiga dimensi" />
+              <div className={`ssp-label-layer ${labelsVisible ? '' : 'ssp-labels-hidden'}`} aria-hidden="true">
+                {!selectedDimensionFloor && buildings.map(b => (
+                  <div key={b.id} data-building-label={b.id} className={`ssp-building-label ${selectedBuildingId === b.id ? 'is-selected' : ''}`}>
+                    <b>{b.name}</b><span>{b.floors.length} lantai</span>
+                  </div>
+                ))}
+                {selectedDimensionFloor && <>
+                  <div data-selected-dimension="w" className="ssp-dimension-label"><b>W</b> {selectedDimensionFloor.dimW.toFixed(1)} m</div>
+                  <div data-selected-dimension="l" className="ssp-dimension-label"><b>L</b> {selectedDimensionFloor.dimL.toFixed(1)} m</div>
+                  <div data-selected-dimension="h" className="ssp-dimension-label"><b>H</b> {Math.abs(Number(selectedDimensionFloor.floorHeight) || 0).toFixed(1)} m</div>
+                </>}
+              </div>
+            </div>
+          );
+        };
+
+        const VisualMassingTab = ({ stats, visualMode, setVisualMode, updateFloorConfig }) => {
+          const availableBuildings = useMemo(() => (
+            stats.buildingDetails
+              .filter(b => b.bruto > 0)
+              .map(b => ({ ...b, floors: getVisualFloorDims(b, visualMode) }))
+          ), [stats.buildingDetails, visualMode]);
+          const [webglReady] = useState(isWebGLAvailable);
+          const [viewerMode, setViewerMode] = useState(() => isWebGLAvailable() ? 'massing' : 'plan');
+          const environment = 'daylight';
+          const [selectedBuildingId, setSelectedBuildingId] = useState(availableBuildings[0]?.id || null);
+          const [selectedFloorId, setSelectedFloorId] = useState(null);
+          const [wireframe, setWireframe] = useState(false);
+          const [labelsVisible, setLabelsVisible] = useState(true);
+          const [resetToken, setResetToken] = useState(0);
+          const [focusRequest, setFocusRequest] = useState(null);
+          const [zoomRequest, setZoomRequest] = useState(null);
+          const [isFullscreen, setIsFullscreen] = useState(false);
+          const [dimensionDraft, setDimensionDraft] = useState('');
+          const [isolateFloor, setIsolateFloor] = useState(false);
+          const [exploded, setExploded] = useState(false);
+          const [alternatives, setAlternatives] = useState({ A: null, B: null });
+          const [floorNavigatorOpen, setFloorNavigatorOpen] = useState(true);
+          const [selectionNotice, setSelectionNotice] = useState('');
+          const selectionNoticeTimerRef = useRef(null);
+          const viewportRef = useRef(null);
+
+          useEffect(() => {
+            if (!availableBuildings.some(b => b.id === selectedBuildingId)) {
+              setSelectedBuildingId(availableBuildings[0]?.id || null);
+              setSelectedFloorId(null);
+            }
+          }, [availableBuildings, selectedBuildingId]);
+
+          useEffect(() => {
+            const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === viewportRef.current);
+            document.addEventListener('fullscreenchange', syncFullscreen);
+            return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+          }, []);
+          useEffect(() => () => window.clearTimeout(selectionNoticeTimerRef.current), []);
+
+          const selectBuilding = useCallback((id) => {
+            setSelectedBuildingId(id);
+            setSelectedFloorId(null);
+            setIsolateFloor(false);
+            setFloorNavigatorOpen(true);
+            setFocusRequest({ id, nonce: Date.now() });
+          }, []);
+          const selectFloor = useCallback((id) => {
+            setSelectedFloorId(id);
+            const building = availableBuildings.find(item => item.floors.some(floor => floor.id === id));
+            const floor = building?.floors.find(item => item.id === id);
+            if (building && floor) {
+              setSelectedBuildingId(building.id);
+              setFocusRequest({ id: building.id, nonce: Date.now() });
+              window.clearTimeout(selectionNoticeTimerRef.current);
+              setSelectionNotice(`${building.name} › ${floor.name}`);
+              selectionNoticeTimerRef.current = window.setTimeout(() => setSelectionNotice(''), 2200);
+            }
+          }, [availableBuildings]);
+          const selectedBuilding = availableBuildings.find(b => b.id === selectedBuildingId) || availableBuildings[0] || null;
+          const selectedFloor = selectedBuilding?.floors.find(f => f.id === selectedFloorId) || null;
+          const selectedFloorIndex = selectedBuilding?.floors.findIndex(f => f.id === selectedFloorId) ?? -1;
+          useEffect(() => {
+            setDimensionDraft(selectedFloor ? String(selectedFloor.frontWidth || selectedFloor.dimW.toFixed(1)) : '');
+          }, [selectedFloorId, selectedFloor?.frontWidth, visualMode]);
+          const totalFloors = availableBuildings.reduce((sum, b) => sum + b.floors.length, 0);
+          const maxHeight = Math.max(...availableBuildings.map(b => b.heightAbove || 0), 0);
+          const zoneLegend = stats.zoneBreakdown.filter(z => z.brutoArea > 0);
+
+          const showAllMassing = () => {
+            setSelectedFloorId(null);
+            setIsolateFloor(false);
+            setExploded(false);
+            setResetToken(Date.now());
+          };
+          const captureAlternative = (slot) => {
+            const snapshot = {
+              capturedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+              mode: visualMode,
+              totalGfa: stats.brutoTotal,
+              floors: availableBuildings.flatMap(building => building.floors.map(floor => ({ id: floor.id, building: building.name, name: floor.name, dimW: floor.dimW, dimL: floor.dimL, height: Math.abs(Number(floor.floorHeight) || 0) })))
+            };
+            setAlternatives(prev => ({ ...prev, [slot]: snapshot }));
+          };
+          const comparisonFloorA = selectedFloor && alternatives.A?.floors.find(floor => floor.id === selectedFloor.id);
+          const comparisonFloorB = selectedFloor && alternatives.B?.floors.find(floor => floor.id === selectedFloor.id);
+
+          const requestZoom = factor => setZoomRequest({ factor, nonce: Date.now() });
+          const commitFloorWidth = () => {
+            if (!selectedFloor) return;
+            const nextWidth = Number(dimensionDraft);
+            if (Number.isFinite(nextWidth) && nextWidth > 0) updateFloorConfig(selectedFloor.id, 'frontWidth', nextWidth);
+            else setDimensionDraft(String(selectedFloor.frontWidth || selectedFloor.dimW.toFixed(1)));
+          };
+          const toggleFullscreen = async () => {
+            try {
+              if (document.fullscreenElement) await document.exitFullscreen();
+              else if (viewportRef.current?.requestFullscreen) await viewportRef.current.requestFullscreen();
+            } catch (error) { /* Fullscreen is optional in embedded browsers. */ }
+          };
+
+          const panelZones = selectedFloor ? selectedFloor.zoneBreakdown : (selectedBuilding?.zoneBreakdown || []);
+          const positivePanelZones = panelZones.filter(z => z.brutoArea > 0);
+          const panelZoneTotal = positivePanelZones.reduce((sum, z) => sum + z.brutoArea, 0);
+          const largestFloor = selectedBuilding?.floors.reduce((largest, floor) => !largest || floor.bruto > largest.bruto ? floor : largest, null);
+          const aboveCount = selectedBuilding?.floors.filter(f => !f.isBasement).length || 0;
+          const basementCount = selectedBuilding?.floors.filter(f => f.isBasement).length || 0;
+
+          return (
+            <div
+              className="ssp-visual animate-in fade-in slide-in-from-bottom-2"
+              style={{
+                '--ssp-green': '#2563EB', '--ssp-green-soft': '#DBEAFE', '--ssp-amber': '#60A5FA',
+                '--ssp-sage': '#EFF6FF', '--ssp-ink': '#172554', '--ssp-muted': '#64748B', '--ssp-line': '#DBE7F3'
+              }}
+            >
+              <style>{`
+                .ssp-visual { color: var(--ssp-ink); }
+                .ssp-visual * { box-sizing: border-box; }
+                .ssp-visual .ssp-card { background: #fff !important; border: 1px solid var(--ssp-line) !important; border-radius: 18px !important; box-shadow: 0 18px 50px rgba(30, 64, 175, .09) !important; }
+                .ssp-visual .ssp-eyebrow { margin: 0 0 5px; color: var(--ssp-green); font-size: 9px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+                .ssp-visual .ssp-topbar { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:16px; }
+                .ssp-visual .ssp-heading h3 { margin:0; color:var(--ssp-ink) !important; font-size:20px; line-height:1.2; font-weight:800; letter-spacing:-.03em; }
+                .ssp-visual .ssp-heading p:last-child { margin:6px 0 0; color:var(--ssp-muted); font-size:11px; }
+                .ssp-visual .ssp-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+                .ssp-visual .ssp-control-group { display:flex; align-items:center; gap:4px; padding:4px; border:1px solid var(--ssp-line); border-radius:12px; background:#F8FAFC !important; }
+                .ssp-visual .ssp-control-label { padding:0 7px; color:var(--ssp-muted); font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+                .ssp-visual .ssp-control-group button { border:0; border-radius:8px; padding:8px 11px; background:transparent !important; color:var(--ssp-muted) !important; font-size:10px; line-height:1; font-weight:800; cursor:pointer; transition:.18s ease; }
+                .ssp-visual .ssp-control-group button:hover { color:var(--ssp-green) !important; }
+                .ssp-visual .ssp-control-group button.is-active { background:#fff !important; color:var(--ssp-green) !important; box-shadow:0 4px 12px rgba(37,99,235,.10) !important; }
+                .ssp-visual .ssp-control-group button:disabled { opacity:.35; cursor:not-allowed; }
+                .ssp-visual .ssp-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+                .ssp-visual .ssp-kpi { min-height:96px; padding:16px 17px; display:flex; align-items:center; gap:13px; }
+                .ssp-visual .ssp-kpi-icon { width:37px; height:37px; flex:0 0 37px; display:grid; place-items:center; border-radius:11px; color:var(--ssp-green); background:var(--ssp-green-soft) !important; }
+                .ssp-visual .ssp-kpi:nth-child(4) .ssp-kpi-icon { color:#1D4ED8; background:#DBEAFE !important; }
+                .ssp-visual .ssp-kpi small { display:block; color:var(--ssp-muted); font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+                .ssp-visual .ssp-kpi strong { display:block; margin-top:3px; color:var(--ssp-ink) !important; font:800 20px/1.1 'JetBrains Mono',monospace; letter-spacing:-.05em; }
+                .ssp-visual .ssp-main-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:14px; align-items:stretch; }
+                .ssp-visual .ssp-viewport { position:relative; min-width:0; height:520px; overflow:hidden; background:var(--ssp-sage) !important; }
+                .ssp-visual .ssp-scene-host { position:absolute; inset:0; background:var(--ssp-sage); }
+                .ssp-visual .ssp-scene-host canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
+                .ssp-visual .ssp-scene-host canvas:active { cursor:grabbing; }
+                .ssp-visual .ssp-print-snapshot { display:none; width:100%; height:100%; object-fit:cover; }
+                .ssp-visual .ssp-label-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+                .ssp-visual .ssp-labels-hidden { display:none; }
+                .ssp-visual .ssp-building-label { position:absolute; top:0; left:0; min-width:92px; padding:7px 10px 6px; border:1px solid rgba(37,99,235,.16); border-radius:9px; background:rgba(255,255,255,.95) !important; color:var(--ssp-ink); box-shadow:0 8px 22px rgba(30,64,175,.14); text-align:left; white-space:nowrap; }
+                .ssp-visual .ssp-building-label:after { content:''; position:absolute; left:50%; bottom:-5px; width:9px; height:9px; transform:translateX(-50%) rotate(45deg); border-right:1px solid rgba(37,99,235,.16); border-bottom:1px solid rgba(37,99,235,.16); background:inherit; }
+                .ssp-visual .ssp-building-label b { display:block; position:relative; z-index:1; color:inherit !important; font-size:9px; font-weight:800; }
+                .ssp-visual .ssp-building-label span { display:block; position:relative; z-index:1; margin-top:2px; color:var(--ssp-muted); font-size:7px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+                .ssp-visual .ssp-building-label.is-selected { border-color:var(--ssp-green); background:var(--ssp-green) !important; color:#fff; }
+                .ssp-visual .ssp-building-label.is-selected span { color:rgba(255,255,255,.75); }
+                .ssp-visual .ssp-dimension-label { position:absolute; top:0; left:0; z-index:2; min-width:58px; padding:5px 7px; border:1px solid rgba(37,99,235,.34); border-radius:7px; background:rgba(255,255,255,.97) !important; color:#1D4ED8; box-shadow:0 5px 14px rgba(30,64,175,.14); font:800 8px/1 'JetBrains Mono',monospace; text-align:center; white-space:nowrap; }
+                .ssp-visual .ssp-dimension-label b { margin-right:3px; color:var(--ssp-green) !important; font-size:7px; letter-spacing:.08em; }
+                .ssp-visual .ssp-toolbar { position:absolute; z-index:5; left:13px; top:50%; display:flex; flex-direction:column; gap:3px; padding:5px; transform:translateY(-50%); border:1px solid rgba(37,99,235,.14); border-radius:13px; background:rgba(255,255,255,.92) !important; box-shadow:0 10px 30px rgba(30,64,175,.10); }
+                .ssp-visual .ssp-tool { width:35px; height:35px; display:grid; place-items:center; border:0; border-radius:9px; background:transparent !important; color:#53675D !important; cursor:pointer; transition:.18s ease; }
+                .ssp-visual .ssp-tool:hover,.ssp-visual .ssp-tool.is-active { background:var(--ssp-green-soft) !important; color:var(--ssp-green) !important; }
+                .ssp-visual .ssp-tool-separator { height:1px; margin:3px 5px; background:var(--ssp-line); }
+                .ssp-visual .ssp-view-actions { position:absolute; z-index:6; top:13px; left:50%; display:flex; align-items:center; gap:4px; padding:4px; transform:translateX(-50%); border:1px solid rgba(37,99,235,.16); border-radius:11px; background:rgba(255,255,255,.94) !important; box-shadow:0 8px 22px rgba(30,64,175,.09); }
+                .ssp-visual .ssp-view-actions button { min-height:32px; padding:7px 10px; border:0; border-radius:7px; background:transparent !important; color:#64748B !important; font-size:9px; font-weight:800; white-space:nowrap; cursor:pointer; }
+                .ssp-visual .ssp-view-actions button:hover,.ssp-visual .ssp-view-actions button.is-active { background:#DBEAFE !important; color:#1D4ED8 !important; }
+                .ssp-visual .ssp-view-actions button:disabled { opacity:.34; cursor:not-allowed; }
+                .ssp-visual .ssp-floor-nav { position:absolute; z-index:6; left:59px; top:67px; width:132px; max-height:310px; overflow:auto; padding:7px; border:1px solid rgba(37,99,235,.14); border-radius:11px; background:rgba(255,255,255,.92) !important; box-shadow:0 8px 22px rgba(30,64,175,.08); }
+                .ssp-visual .ssp-floor-nav > b { display:block; margin:1px 4px 6px; color:#64748B !important; font-size:9px; letter-spacing:.14em; text-transform:uppercase; }
+                .ssp-visual .ssp-floor-nav button { width:100%; min-height:32px; display:flex; align-items:center; justify-content:space-between; gap:5px; margin-top:3px; padding:6px 7px; border:0; border-radius:7px; background:transparent !important; color:#475569 !important; font-size:9px; font-weight:800; cursor:pointer; }
+                .ssp-visual .ssp-floor-nav button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.ssp-visual .ssp-floor-nav button em { font:700 7px/1 'JetBrains Mono',monospace; font-style:normal; opacity:.65; }
+                .ssp-visual .ssp-floor-nav button:hover,.ssp-visual .ssp-floor-nav button.is-active { background:#DBEAFE !important; color:#1D4ED8 !important; }
+                .ssp-visual .ssp-environment { position:absolute; z-index:5; left:14px; bottom:14px; display:flex; align-items:center; gap:7px; padding:8px 10px; border:1px solid rgba(37,99,235,.14); border-radius:10px; background:rgba(255,255,255,.93) !important; color:var(--ssp-green); box-shadow:0 8px 22px rgba(30,64,175,.08); }
+                .ssp-visual .ssp-environment b { color:#41534A !important; font-size:9px; font-weight:800; }
+                .ssp-visual .ssp-compass { position:absolute; z-index:4; right:16px; top:15px; width:42px; height:42px; display:grid; place-items:center; border:1px solid rgba(37,99,235,.17); border-radius:50%; background:rgba(255,255,255,.75) !important; color:var(--ssp-green); font:800 11px/1 'JetBrains Mono',monospace; box-shadow:0 6px 18px rgba(30,64,175,.07); }
+                .ssp-visual .ssp-compass:after { content:''; position:absolute; top:6px; border-left:3px solid transparent; border-right:3px solid transparent; border-bottom:6px solid var(--ssp-amber); }
+                .ssp-visual .ssp-hint { position:absolute; z-index:4; left:50%; bottom:18px; transform:translateX(-50%); color:#64736B; font-size:9px; font-weight:700; letter-spacing:.04em; white-space:nowrap; }
+                .ssp-visual .ssp-legend { position:absolute; z-index:4; right:14px; bottom:13px; max-width:225px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px 10px; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,.88) !important; color:#475569; box-shadow:0 7px 18px rgba(30,64,175,.07); }
+                .ssp-visual .ssp-legend-item { display:flex; align-items:center; gap:5px; font-size:8px; font-weight:800; white-space:nowrap; }
+                .ssp-visual .ssp-dot { width:6px; height:6px; flex:0 0 6px; border-radius:50%; }
+                .ssp-visual .ssp-detail-panel { height:520px; min-height:520px; padding:20px; overflow-y:auto; }
+                .ssp-visual .ssp-selection-notice { position:absolute; z-index:8; left:50%; top:60px; transform:translateX(-50%); padding:8px 12px; border-radius:999px; background:#1E3A8A !important; color:#fff; box-shadow:0 8px 20px rgba(30,58,138,.22); font-size:9px; font-weight:800; pointer-events:none; }
+                .ssp-visual .ssp-floor-stepper { display:flex; gap:5px; margin:-6px 0 12px; }.ssp-visual .ssp-floor-stepper button { flex:1; min-height:32px; padding:7px; border:1px solid #BFDBFE; border-radius:7px; background:#EFF6FF !important; color:#1D4ED8 !important; font-size:8px; font-weight:800; cursor:pointer; }.ssp-visual .ssp-floor-stepper button:disabled { opacity:.35; cursor:not-allowed; }
+                .ssp-visual .ssp-panel-back { display:inline-flex; align-items:center; gap:5px; margin:0 0 15px; border:0; padding:0; background:transparent !important; color:var(--ssp-green) !important; font-size:9px; font-weight:800; cursor:pointer; }
+                .ssp-visual .ssp-panel-title { display:flex; align-items:center; gap:11px; padding-bottom:16px; border-bottom:1px solid var(--ssp-line); }
+                .ssp-visual .ssp-panel-mark { width:43px; height:43px; display:grid; place-items:center; border-radius:12px; background:var(--ssp-green-soft) !important; color:var(--ssp-green); }
+                .ssp-visual .ssp-panel-title h4 { margin:0; color:var(--ssp-ink) !important; font-size:15px; font-weight:800; line-height:1.25; }
+                .ssp-visual .ssp-panel-title p { margin:3px 0 0; color:var(--ssp-muted); font-size:8px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; }
+                .ssp-visual .ssp-panel-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin:16px 0 18px; }
+                .ssp-visual .ssp-panel-stat { padding:0 8px; border-right:1px solid var(--ssp-line); }
+                .ssp-visual .ssp-panel-stat:first-child { padding-left:0; }.ssp-visual .ssp-panel-stat:last-child { padding-right:0; border:0; }
+                .ssp-visual .ssp-panel-stat span { display:block; color:var(--ssp-muted); font-size:7px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+                .ssp-visual .ssp-panel-stat b { display:block; margin-top:4px; color:var(--ssp-ink) !important; font:800 13px/1 'JetBrains Mono',monospace; white-space:nowrap; }
+                .ssp-visual .ssp-click-floor-hint { margin:14px 0 4px; padding:11px 12px; border:1px dashed #93B4F4; border-radius:10px; background:#EFF6FF !important; color:#475569; font-size:8px; line-height:1.55; }
+                .ssp-visual .ssp-click-floor-hint b { color:#1D4ED8 !important; }
+                .ssp-visual .ssp-dimension-editor { margin:15px 0 2px; padding:13px; border:1px solid #BFDBFE; border-radius:12px; background:#EFF6FF !important; }
+                .ssp-visual .ssp-dimension-editor-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+                .ssp-visual .ssp-dimension-editor-head b { color:#1E3A8A !important; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+                .ssp-visual .ssp-dimension-editor-head span { padding:4px 6px; border-radius:999px; background:#DBEAFE !important; color:#1D4ED8; font-size:7px; font-weight:800; }
+                .ssp-visual .ssp-dimension-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+                .ssp-visual .ssp-dimension-field label { display:block; margin-bottom:5px; color:#64748B; font-size:7px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+                .ssp-visual .ssp-dimension-field input,.ssp-visual .ssp-dimension-output { width:100%; min-height:35px; display:flex; align-items:center; padding:8px 9px !important; border:1px solid #93C5FD !important; border-radius:8px !important; background:#fff !important; color:#1E3A8A !important; font:800 10px/1 'JetBrains Mono',monospace; outline:none; }
+                .ssp-visual .ssp-dimension-field input:focus { border-color:#2563EB !important; box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+                .ssp-visual .ssp-dimension-output { border-color:#D7E3F4 !important; background:#F8FAFC !important; color:#475569 !important; }
+                .ssp-visual .ssp-dimension-note { margin:8px 0 0; color:#64748B; font-size:7px; line-height:1.45; }
+                .ssp-visual .ssp-enable-custom { width:100%; padding:9px 10px; border:0; border-radius:8px; background:#2563EB !important; color:#fff !important; font-size:8px; font-weight:800; cursor:pointer; }
+                .ssp-visual .ssp-section-label { margin:18px 0 9px; color:var(--ssp-ink); font-size:8px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+                .ssp-visual .ssp-zone-bar { height:8px; display:flex; overflow:hidden; border-radius:999px; background:#EDF1EE !important; }
+                .ssp-visual .ssp-zone-bar span { min-width:2px; }
+                .ssp-visual .ssp-zone-list { display:grid; gap:7px; margin-top:10px; max-height:132px; overflow:auto; padding-right:3px; }
+                .ssp-visual .ssp-zone-row { display:grid; grid-template-columns:8px minmax(0,1fr) auto; align-items:center; gap:7px; color:#5E6F66; font-size:8px; }
+                .ssp-visual .ssp-zone-row b { overflow:hidden; color:inherit !important; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+                .ssp-visual .ssp-zone-row span:last-child { font:700 8px/1 'JetBrains Mono',monospace; }
+                .ssp-visual .ssp-detail-list { margin-top:5px; border-top:1px solid var(--ssp-line); }
+                .ssp-visual .ssp-detail-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #EDF1EE; color:var(--ssp-muted); font-size:8px; }
+                .ssp-visual .ssp-detail-row b { color:var(--ssp-ink) !important; font:700 9px/1.25 'JetBrains Mono',monospace; text-align:right; }
+                .ssp-visual .ssp-alternatives { margin-top:16px; padding-top:14px; border-top:1px solid var(--ssp-line); }
+                .ssp-visual .ssp-alt-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }.ssp-visual .ssp-alt-head b { color:var(--ssp-ink) !important; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+                .ssp-visual .ssp-alt-actions { display:flex; gap:4px; }.ssp-visual .ssp-alt-actions button { padding:6px 8px; border:1px solid #BFDBFE; border-radius:7px; background:#EFF6FF !important; color:#1D4ED8 !important; font-size:7px; font-weight:800; cursor:pointer; }
+                .ssp-visual .ssp-alt-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }.ssp-visual .ssp-alt-card { padding:8px; border:1px solid var(--ssp-line); border-radius:8px; background:#F8FAFC !important; }.ssp-visual .ssp-alt-card strong { display:block; color:#1E3A8A !important; font-size:8px; }.ssp-visual .ssp-alt-card small { display:block; margin-top:4px; color:#64748B; font-size:7px; line-height:1.35; }
+                .ssp-visual .ssp-strip { margin-top:14px; padding:15px; }
+                .ssp-visual .ssp-strip-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+                .ssp-visual .ssp-strip-head h4 { margin:0; color:var(--ssp-ink) !important; font-size:9px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+                .ssp-visual .ssp-strip-head span { color:var(--ssp-muted); font-size:8px; }
+                .ssp-visual .ssp-building-strip { display:flex; gap:9px; overflow-x:auto; padding:2px 2px 5px; }
+                .ssp-visual .ssp-building-card { min-width:185px; display:flex; align-items:center; gap:10px; padding:11px; border:1px solid var(--ssp-line); border-radius:12px; background:#FAFCFA !important; text-align:left; cursor:pointer; transition:.18s ease; }
+                .ssp-visual .ssp-building-card:hover { transform:translateY(-1px); border-color:#AFC9B9; }
+                .ssp-visual .ssp-building-card.is-selected { border-color:var(--ssp-green); background:#EFF6FF !important; box-shadow:inset 0 0 0 1px rgba(37,99,235,.13); }
+                .ssp-visual .ssp-building-thumb { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; border-radius:9px; background:var(--ssp-green-soft) !important; color:var(--ssp-green); }
+                .ssp-visual .ssp-building-card b { display:block; overflow:hidden; color:var(--ssp-ink) !important; font-size:9px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+                .ssp-visual .ssp-building-card small { display:block; margin-top:3px; color:var(--ssp-muted); font-size:7px; font-weight:700; }
+                .ssp-visual .ssp-plan-surface { padding:22px; }
+                .ssp-visual .ssp-plan-list { display:grid; gap:36px; }
+                .ssp-visual .ssp-plan-building h4 { margin:0 0 14px; padding-left:10px; border-left:4px solid var(--ssp-green); color:var(--ssp-ink) !important; font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+                .ssp-visual .ssp-plan-grid { display:flex; flex-wrap:wrap; align-items:stretch; gap:18px; }
+                .ssp-visual .ssp-plan-card { display:flex; flex-direction:column; align-items:center; flex:0 0 auto; height:auto; padding:14px; border:1px solid var(--ssp-line); border-radius:14px; background:#fff !important; box-shadow:0 10px 24px rgba(30,64,175,.06); }
+                .ssp-visual .ssp-plan-drawing { position:relative; margin:auto auto 24px; padding:16px 12px 30px 32px; }
+                .ssp-visual .ssp-plan-box { display:flex; flex-direction:column; gap:3px; overflow:hidden; padding:6px; border:3px solid #4F6158; border-radius:5px; background:#fff !important; }
+                .ssp-visual .ssp-plan-zone { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:7px; overflow:hidden; padding:2px; border:1px solid rgba(255,255,255,.75); border-radius:3px; color:#fff; text-align:center; }
+                .ssp-visual .ssp-plan-zone > span { width:100%; overflow:hidden; font-size:8px; font-weight:800; text-overflow:ellipsis; text-transform:uppercase; white-space:nowrap; }
+                .ssp-visual .ssp-plan-zone small { font:700 7px/1 'JetBrains Mono',monospace; opacity:.88; }
+                .ssp-visual .ssp-zone-tiny { opacity:0; }.ssp-visual .ssp-plan-zone:hover .ssp-zone-tiny { opacity:1; }
+                .ssp-visual .ssp-zone-tooltip { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:2px; background:rgba(22,36,29,.9) !important; opacity:0; transition:.18s; }
+                .ssp-visual .ssp-plan-zone:hover .ssp-zone-tooltip { opacity:1; }.ssp-visual .ssp-zone-tooltip b { color:#fff !important; font-size:7px; }.ssp-visual .ssp-zone-tooltip em { margin-top:2px; color:#CFE9D8; font:700 7px/1 'JetBrains Mono',monospace; font-style:normal; }
+                .ssp-visual .ssp-dim-v-line { position:absolute; left:14px; top:16px; bottom:30px; border-left:1px solid #7C8A83; }.ssp-visual .ssp-dim-v-top,.ssp-visual .ssp-dim-v-bottom { position:absolute; left:7px; width:14px; border-top:1px solid #7C8A83; }.ssp-visual .ssp-dim-v-top { top:16px; }.ssp-visual .ssp-dim-v-bottom { bottom:30px; }.ssp-visual .ssp-dim-v-text { position:absolute; left:-12px; top:50%; transform:translateY(-50%) rotate(-90deg); color:#66766D; font:800 7px/1 'JetBrains Mono',monospace; white-space:nowrap; }
+                .ssp-visual .ssp-dim-h-line { position:absolute; left:32px; right:12px; bottom:17px; border-bottom:1px solid #7C8A83; }.ssp-visual .ssp-dim-h-left,.ssp-visual .ssp-dim-h-right { position:absolute; bottom:11px; height:12px; border-left:1px solid #7C8A83; }.ssp-visual .ssp-dim-h-left { left:32px; }.ssp-visual .ssp-dim-h-right { right:12px; }.ssp-visual .ssp-dim-h-text { position:absolute; bottom:0; left:50%; transform:translateX(-42%); color:#66766D; font:800 7px/1 'JetBrains Mono',monospace; white-space:nowrap; }
+                .ssp-visual .ssp-plan-info { width:100%; margin-top:auto; padding-top:11px; border-top:1px solid var(--ssp-line); text-align:center; }.ssp-visual .ssp-plan-info h5 { margin:0; overflow:hidden; color:var(--ssp-ink) !important; font-size:9px; font-weight:800; letter-spacing:.1em; text-overflow:ellipsis; text-transform:uppercase; white-space:nowrap; }
+                .ssp-visual .ssp-width-input { display:flex; align-items:center; justify-content:center; gap:6px; margin:8px 0 4px; }.ssp-visual .ssp-width-input span { color:var(--ssp-muted); font-size:7px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }.ssp-visual .ssp-width-input input { width:58px; padding:5px !important; border:1px solid #BDD1C5 !important; border-radius:7px !important; background:#fff !important; color:var(--ssp-green) !important; font:800 9px/1 'JetBrains Mono',monospace; text-align:center; }
+                .ssp-visual .ssp-dim-pill { width:100%; margin-top:7px; padding:7px; border:1px solid #C8DCCF; border-radius:8px; background:#EDF5F0 !important; color:var(--ssp-green); font:800 10px/1 'JetBrains Mono',monospace; }.ssp-visual .ssp-dim-pill small { font-size:7px; opacity:.72; }.ssp-visual .ssp-plan-info p { margin:6px 0 0; color:var(--ssp-muted); font-size:7px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }.ssp-visual .ssp-plan-info p b { color:#52645A !important; font-family:'JetBrains Mono',monospace; }
+                .ssp-visual .ssp-empty { height:340px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px; border:2px dashed #CFDAD3 !important; background:var(--ssp-sage) !important; color:var(--ssp-muted); text-align:center; }.ssp-visual .ssp-empty strong { color:var(--ssp-ink) !important; font-size:13px; }.ssp-visual .ssp-empty span { font-size:10px; }
+                .ssp-visual .ssp-webgl-note { margin-top:10px; padding:10px 12px; border:1px solid #E9D6AB; border-radius:10px; background:#FBF4E4 !important; color:#7D632B; font-size:9px; }
+                @media (max-width:1023px) {
+                  .ssp-visual .ssp-topbar { align-items:flex-start; flex-direction:column; }.ssp-visual .ssp-controls { justify-content:flex-start; }
+                  .ssp-visual .ssp-main-grid { grid-template-columns:1fr; }.ssp-visual .ssp-detail-panel { height:auto; min-height:0; max-height:none; }
+                  .ssp-visual .ssp-toolbar { left:12px; right:12px; top:12px; width:max-content; max-width:calc(100% - 90px); flex-direction:row; transform:none; overflow-x:auto; }.ssp-visual .ssp-tool-separator { width:1px; height:25px; margin:5px 3px; }
+                  .ssp-visual .ssp-view-actions { top:61px; }.ssp-visual .ssp-floor-nav { left:12px; right:12px; top:108px; width:auto; max-height:none; display:flex; align-items:center; gap:3px; overflow-x:auto; }.ssp-visual .ssp-floor-nav > b { margin:0 5px; }.ssp-visual .ssp-floor-nav button { width:auto; min-width:74px; margin:0; }
+                  .ssp-visual .ssp-compass { top:12px; }.ssp-visual .ssp-environment { bottom:13px; }.ssp-visual .ssp-hint { bottom:57px; }.ssp-visual .ssp-legend { bottom:12px; }
+                }
+                @media (max-width:720px) {
+                  .ssp-visual .ssp-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }.ssp-visual .ssp-kpi { min-height:82px; padding:12px; }.ssp-visual .ssp-kpi strong { font-size:16px; }
+                  .ssp-visual .ssp-viewport { height:460px; }.ssp-visual .ssp-legend { display:none; }.ssp-visual .ssp-hint { left:auto; right:12px; transform:none; }.ssp-visual .ssp-control-group { max-width:100%; overflow-x:auto; }
+                }
+                @media print {
+                  .ssp-visual .ssp-topbar,.ssp-visual .ssp-kpis,.ssp-visual .ssp-strip { break-inside:avoid; }
+                  .ssp-visual .ssp-controls,.ssp-visual .ssp-toolbar,.ssp-visual .ssp-view-actions,.ssp-visual .ssp-floor-nav,.ssp-visual .ssp-environment,.ssp-visual .ssp-compass,.ssp-visual .ssp-hint,.ssp-visual .ssp-legend,.ssp-visual .ssp-label-layer { display:none !important; }
+                  .ssp-visual .ssp-main-grid { grid-template-columns:minmax(0,1fr) 260px; }.ssp-visual .ssp-viewport { height:470px; box-shadow:none !important; }.ssp-visual .ssp-detail-panel { min-height:470px; box-shadow:none !important; }
+                  .ssp-visual .ssp-scene-host canvas { display:none !important; }.ssp-visual .ssp-print-snapshot { display:block !important; position:absolute; inset:0; }
+                  .ssp-visual .ssp-card { box-shadow:none !important; border-color:#CCD4CF !important; }.ssp-visual .ssp-plan-card { box-shadow:none !important; }
+                }
+              `}</style>
+
+              <div className="ssp-topbar">
+                <div className="ssp-heading">
+                  <p className="ssp-eyebrow">03 · Outline — Bentuk dan dimensi</p>
+                  <h3 id="visual-title">Massing zoning & dimensi 3D</h3>
+                  <p>Massa kasar berwarna sesuai zoning, lengkap dengan ukuran lebar dan panjang.</p>
+                </div>
+                <div className="ssp-controls print:hidden" data-html2canvas-ignore="true">
+                  <div className="ssp-control-group" aria-label="Mode geometri denah">
+                    <span className="ssp-control-label">Dimensi</span>
+                    <button type="button" className={visualMode === 'square' ? 'is-active' : ''} onClick={() => setVisualMode('square')}>1:1</button>
+                    <button type="button" className={visualMode === 'custom' ? 'is-active' : ''} onClick={() => setVisualMode('custom')}>Custom</button>
+                  </div>
+                  <div className="ssp-control-group" aria-label="Mode tampilan">
+                    <button type="button" disabled={!webglReady} className={viewerMode === 'massing' ? 'is-active' : ''} onClick={() => setViewerMode('massing')}>3D Massing</button>
+                    <button type="button" className={viewerMode === 'plan' ? 'is-active' : ''} onClick={() => setViewerMode('plan')}>Denah 2D</button>
+                  </div>
+                </div>
+              </div>
+
+              {stats.brutoTotal > 0 ? (
+                <>
+                  <div className="ssp-kpis" aria-label="Ringkasan massing">
+                    {[
+                      ['Total Lantai', totalFloors, 'building'],
+                      ['Total GFA', `${stats.brutoTotal.toFixed(1)} m²`, 'building'],
+                      ['Tinggi', `${maxHeight.toFixed(1)} m`, 'building'],
+                      ['Footprint', `${stats.footprint.toFixed(1)} m²`, 'building']
+                    ].map(([label, value, icon], index) => (
+                      <div key={label} className="ssp-card ssp-kpi">
+                        <div className="ssp-kpi-icon"><VisualIcon type={icon} /></div>
+                        <div><small>{label}</small><strong>{value}</strong></div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {viewerMode === 'plan' || !webglReady ? (
+                    <section className="ssp-card ssp-plan-surface print:break-inside-avoid" aria-labelledby="visual-title">
+                      {!webglReady && <div className="ssp-webgl-note">WebGL tidak tersedia. Tampilan otomatis dialihkan ke Denah 2D.</div>}
+                      <LegacyFloorPlans buildings={availableBuildings} visualMode={visualMode} setVisualMode={setVisualMode} updateFloorConfig={updateFloorConfig} />
+                    </section>
+                  ) : (
+                    <>
+                      <div className="ssp-main-grid">
+                        <section ref={viewportRef} className="ssp-card ssp-viewport" aria-labelledby="visual-title">
+                          <MassingScene
+                            buildings={availableBuildings}
+                            viewMode={viewerMode}
+                            environment={environment}
+                            selectedBuildingId={selectedBuildingId}
+                            selectedFloorId={selectedFloorId}
+                            onSelectBuilding={selectBuilding}
+                            onSelectFloor={selectFloor}
+                            wireframe={wireframe}
+                            labelsVisible={labelsVisible}
+                            resetToken={resetToken}
+                            focusRequest={focusRequest}
+                            zoomRequest={zoomRequest}
+                            isolateFloor={isolateFloor}
+                            exploded={exploded}
+                          />
+                          <div className="ssp-view-actions" data-html2canvas-ignore="true" aria-label="Mode fokus model">
+                            <button type="button" onClick={showAllMassing}>Semua</button>
+                            <button type="button" onClick={() => selectedBuilding && setFocusRequest({ id: selectedBuilding.id, nonce: Date.now() })}>Fokus Gedung</button>
+                            <button type="button" className={floorNavigatorOpen ? 'is-active' : ''} onClick={() => setFloorNavigatorOpen(v => !v)}>Daftar Lantai</button>
+                            <button type="button" disabled={!selectedFloor} className={isolateFloor ? 'is-active' : ''} onClick={() => setIsolateFloor(v => !v)}>Isolasi Lantai</button>
+                            <button type="button" className={exploded ? 'is-active' : ''} onClick={() => setExploded(v => !v)}>Explode</button>
+                          </div>
+                          {selectionNotice && <div className="ssp-selection-notice">{selectionNotice}</div>}
+                          {selectedBuilding && floorNavigatorOpen && (
+                            <div className="ssp-floor-nav custom-scroll" data-html2canvas-ignore="true" aria-label={`Navigator lantai ${selectedBuilding.name}`}>
+                              <b>Lantai</b>
+                              {selectedBuilding.floors.map((floor, index) => (
+                                <button type="button" key={floor.id} className={selectedFloorId === floor.id ? 'is-active' : ''} onClick={() => selectFloor(floor.id)} title={`${floor.name} · ${floor.dimW.toFixed(1)} × ${floor.dimL.toFixed(1)} m`}>
+                                  <span>{floor.name}</span><em>{floor.isBasement ? `B${index + 1}` : `F${index + 1}`}</em>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          <div className="ssp-toolbar" data-html2canvas-ignore="true" aria-label="Kontrol kamera">
+                            <button type="button" className="ssp-tool" title="Perbesar" aria-label="Perbesar" onClick={() => requestZoom(1.18)}><VisualIcon type="plus" /></button>
+                            <button type="button" className="ssp-tool" title="Perkecil" aria-label="Perkecil" onClick={() => requestZoom(0.84)}><VisualIcon type="minus" /></button>
+                            <button type="button" className="ssp-tool" title="Reset kamera" aria-label="Reset kamera" onClick={() => setResetToken(Date.now())}><VisualIcon type="reset" /></button>
+                            <span className="ssp-tool-separator"></span>
+                            <button type="button" className={`ssp-tool ${wireframe ? 'is-active' : ''}`} title="Pertegas garis massa" aria-label="Pertegas garis massa" onClick={() => setWireframe(v => !v)}><VisualIcon type="wire" /></button>
+                            <button type="button" className={`ssp-tool ${labelsVisible ? 'is-active' : ''}`} title="Tampilkan atau sembunyikan label" aria-label="Tampilkan atau sembunyikan label" onClick={() => setLabelsVisible(v => !v)}><VisualIcon type="eye" /></button>
+                            <button type="button" className={`ssp-tool ${isFullscreen ? 'is-active' : ''}`} title="Layar penuh" aria-label="Layar penuh" onClick={toggleFullscreen}><VisualIcon type="expand" /></button>
+                          </div>
+                          <div className="ssp-environment" data-html2canvas-ignore="true" aria-label="Pencahayaan Daylight"><span>☼</span><b>Daylight</b></div>
+                          <div className="ssp-compass" aria-hidden="true">N</div>
+                          <div className="ssp-hint" data-html2canvas-ignore="true">Drag untuk orbit · Scroll untuk zoom</div>
+                          <div className="ssp-legend" aria-label="Legenda">
+                            {zoneLegend.slice(0, 6).map(z => (
+                              <span className="ssp-legend-item" key={z.id}><i className="ssp-dot" style={{backgroundColor:z.colorHex}}></i>{z.name}</span>
+                            ))}
+                            {zoneLegend.length === 0 && <span className="ssp-legend-item"><i className="ssp-dot" style={{backgroundColor:'#AFC2C6'}}></i>Belum ada zona</span>}
+                          </div>
+                        </section>
+
+                        {selectedBuilding && (
+                          <aside className="ssp-card ssp-detail-panel" aria-label="Detail pilihan">
+                            {selectedFloor && <button type="button" className="ssp-panel-back" data-html2canvas-ignore="true" onClick={() => { setSelectedFloorId(null); setIsolateFloor(false); }}>← Kembali ke gedung</button>}
+                            {selectedFloor && <div className="ssp-floor-stepper" data-html2canvas-ignore="true"><button type="button" disabled={selectedFloorIndex <= 0} onClick={() => selectFloor(selectedBuilding.floors[selectedFloorIndex - 1]?.id)}>← Lantai sebelumnya</button><button type="button" disabled={selectedFloorIndex < 0 || selectedFloorIndex >= selectedBuilding.floors.length - 1} onClick={() => selectFloor(selectedBuilding.floors[selectedFloorIndex + 1]?.id)}>Lantai berikutnya →</button></div>}
+                            <div className="ssp-panel-title">
+                              <div className="ssp-panel-mark"><VisualIcon type="building" /></div>
+                              <div><h4>{selectedFloor ? selectedFloor.name : selectedBuilding.name}</h4><p>{selectedFloor ? `${selectedBuilding.name} › lantai terpilih` : 'Detail gedung terpilih'}</p></div>
+                            </div>
+                            <div className="ssp-panel-stats">
+                              {selectedFloor ? (
+                                <>
+                                  <div className="ssp-panel-stat"><span>Lebar</span><b>{selectedFloor.dimW.toFixed(1)} m</b></div>
+                                  <div className="ssp-panel-stat"><span>Panjang</span><b>{selectedFloor.dimL.toFixed(1)} m</b></div>
+                                  <div className="ssp-panel-stat"><span>Tinggi</span><b>{Math.abs(Number(selectedFloor.floorHeight)||0).toFixed(1)} m</b></div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="ssp-panel-stat"><span>Lantai</span><b>{selectedBuilding.floors.length}</b></div>
+                                  <div className="ssp-panel-stat"><span>Tinggi</span><b>{selectedBuilding.heightAbove.toFixed(1)} m</b></div>
+                                  <div className="ssp-panel-stat"><span>GFA</span><b>{selectedBuilding.bruto.toFixed(0)} m²</b></div>
+                                </>
+                              )}
+                            </div>
+                            {!selectedFloor && (
+                              <div className="ssp-click-floor-hint"><b>Klik sebuah lantai pada model 3D.</b><br />Dimensi dan editor bentuk lantai akan muncul hanya untuk lantai tersebut.</div>
+                            )}
+                            {selectedFloor && (
+                              <div className="ssp-dimension-editor" data-html2canvas-ignore="true">
+                                <div className="ssp-dimension-editor-head"><b>Edit dimensi lantai</b><span>GFA tetap</span></div>
+                                {visualMode === 'custom' ? (
+                                  <>
+                                    <div className="ssp-dimension-fields">
+                                      <div className="ssp-dimension-field">
+                                        <label htmlFor={`massing-width-${selectedFloor.id}`}>Lebar (W) · meter</label>
+                                        <input
+                                          id={`massing-width-${selectedFloor.id}`}
+                                          type="number"
+                                          min="0.1"
+                                          step="0.5"
+                                          value={dimensionDraft}
+                                          onChange={(e) => setDimensionDraft(e.target.value)}
+                                          onBlur={commitFloorWidth}
+                                          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                        />
+                                      </div>
+                                      <div className="ssp-dimension-field">
+                                        <label>Panjang (L) · otomatis</label>
+                                        <div className="ssp-dimension-output">{selectedFloor.dimL.toFixed(1)} m</div>
+                                      </div>
+                                    </div>
+                                    <p className="ssp-dimension-note">Panjang dihitung otomatis dari GFA ÷ Lebar, sehingga luas lantai tetap {selectedFloor.bruto.toFixed(1)} m². Tekan Enter atau klik di luar kolom untuk menerapkan.</p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="ssp-dimension-note" style={{marginTop:0, marginBottom:'9px'}}>Mode 1:1 memakai bentuk persegi. Aktifkan Custom untuk membuat lantai persegi panjang.</p>
+                                    <button type="button" className="ssp-enable-custom" onClick={() => setVisualMode('custom')}>Aktifkan Dimensi Custom</button>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                            <p className="ssp-section-label">Komposisi zona</p>
+                            <div className="ssp-zone-bar" aria-label="Komposisi zona">
+                              {positivePanelZones.map(z => <span key={z.id} style={{width:`${panelZoneTotal > 0 ? z.brutoArea / panelZoneTotal * 100 : 0}%`,backgroundColor:z.colorHex}} title={`${z.name}: ${z.brutoArea.toFixed(1)} m²`}></span>)}
+                            </div>
+                            <div className="ssp-zone-list custom-scroll">
+                              {positivePanelZones.length > 0 ? positivePanelZones.map(z => (
+                                <div className="ssp-zone-row" key={z.id}><i className="ssp-dot" style={{backgroundColor:z.colorHex}}></i><b>{z.name}</b><span>{z.brutoArea.toFixed(1)} m²</span></div>
+                              )) : <div className="ssp-zone-row"><b>Belum ada rincian zona</b></div>}
+                            </div>
+                            <p className="ssp-section-label">{selectedFloor ? 'Informasi lantai' : 'Detail bangunan'}</p>
+                            <div className="ssp-detail-list">
+                              {selectedFloor ? (
+                                <>
+                                  <div className="ssp-detail-row"><span>Dimensi W × L</span><b>{selectedFloor.dimW.toFixed(1)} × {selectedFloor.dimL.toFixed(1)} m</b></div>
+                                  <div className="ssp-detail-row"><span>GFA lantai</span><b>{selectedFloor.bruto.toFixed(1)} m²</b></div>
+                                  <div className="ssp-detail-row"><span>Posisi</span><b>{selectedFloor.isBasement ? 'Basement' : 'Atas tanah'}</b></div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="ssp-detail-row"><span>Footprint terbesar</span><b>{selectedBuilding.footprint.toFixed(1)} m²</b></div>
+                                  <div className="ssp-detail-row"><span>Lantai atas / basement</span><b>{aboveCount} / {basementCount}</b></div>
+                                  <div className="ssp-detail-row"><span>Dimensi W × L</span><b>{largestFloor ? `${largestFloor.dimW.toFixed(1)} × ${largestFloor.dimL.toFixed(1)} m` : '—'}</b></div>
+                                  <div className="ssp-detail-row"><span>Kedalaman basement</span><b>{selectedBuilding.depthBelow.toFixed(1)} m</b></div>
+                                </>
+                              )}
+                            </div>
+                            <div className="ssp-alternatives" data-html2canvas-ignore="true">
+                              <div className="ssp-alt-head">
+                                <b>Alternatif massing</b>
+                                <div className="ssp-alt-actions">
+                                  <button type="button" onClick={() => captureAlternative('A')}>Simpan A</button>
+                                  <button type="button" onClick={() => captureAlternative('B')}>Simpan B</button>
+                                </div>
+                              </div>
+                              <div className="ssp-alt-grid">
+                                {['A', 'B'].map(slot => {
+                                  const alt = alternatives[slot];
+                                  const floorAlt = slot === 'A' ? comparisonFloorA : comparisonFloorB;
+                                  return (
+                                    <div className="ssp-alt-card" key={slot}>
+                                      <strong>Opsi {slot}</strong>
+                                      <small>{alt ? `${alt.mode === 'custom' ? 'Custom' : '1:1'} · ${alt.capturedAt}` : 'Belum disimpan'}</small>
+                                      {floorAlt && <small>{floorAlt.dimW.toFixed(1)} × {floorAlt.dimL.toFixed(1)} × {floorAlt.height.toFixed(1)} m</small>}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </aside>
+                        )}
+                      </div>
+
+                      <section className="ssp-card ssp-strip" data-html2canvas-ignore="true" aria-label="Gedung Anda">
+                        <div className="ssp-strip-head"><h4>Gedung Anda</h4><span>Pilih gedung untuk memfokuskan kamera ↗</span></div>
+                        <div className="ssp-building-strip custom-scroll">
+                          {availableBuildings.map(b => (
+                            <button type="button" key={b.id} className={`ssp-building-card ${selectedBuildingId === b.id ? 'is-selected' : ''}`} onClick={() => selectBuilding(b.id)}>
+                              <span className="ssp-building-thumb"><VisualIcon type="building" /></span>
+                              <span><b>{b.name}</b><small>{b.floors.length} lantai · {b.bruto.toFixed(0)} m² GFA</small></span>
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="ssp-card ssp-empty"><VisualIcon type="building" /><strong>Belum ada data luasan ruang.</strong><span>Tambahkan ruang pada tab Input untuk membentuk massing.</span></div>
+              )}
+            </div>
+          );
+        };
+
         // --- MAIN APP COMPONENT ---
         const App = () => {
           const [appState, setAppState, undo, redo, canUndo, canRedo] = useUndoableState(getSavedState);
           
           const { projectName, projectLocation, landArea, kdbLimit, ktbLimit, kdhLimit, klbLimit, maxFloorsLimit, factors, zones, buildings, floors, rooms } = appState;
           const parkingRules = appState.parkingRules || INITIAL_APP_STATE.parkingRules;
+          const designScenarios = Array.isArray(appState.designScenarios) ? appState.designScenarios : [];
 
           // State Setters
           const setProjectName = (val) => setAppState(prev => ({ ...prev, projectName: typeof val === 'function' ? val(prev.projectName) : val }));
@@ -602,6 +1806,18 @@
           const [activeRowId, setActiveRowId] = useState(null);
           const [showHelpGuide, setShowHelpGuide] = useState(false);
           const [helpTab, setHelpTab] = useState('mulai');
+          const [roomSearch, setRoomSearch] = useState('');
+          const [roomZoneFilter, setRoomZoneFilter] = useState('all');
+          const [validationOpen, setValidationOpen] = useState(true);
+          const [bulkRoomEdit, setBulkRoomEdit] = useState({ zoneId: '', std: '', count: '', occupants: '' });
+          const [typicalFloorId, setTypicalFloorId] = useState('');
+          const [typicalFloorCount, setTypicalFloorCount] = useState(1);
+          const [showTypicalFloorTools, setShowTypicalFloorTools] = useState(false);
+          const [scenarioPanelOpen, setScenarioPanelOpen] = useState(false);
+          const [scenarioName, setScenarioName] = useState('');
+          const [selectedScenarioId, setSelectedScenarioId] = useState(null);
+          const [toast, setToast] = useState(null);
+          const toastTimerRef = useRef(null);
           const fileInputRef = useRef(null);
 
           // --- AUTO SUGGESTIONS ---
@@ -621,7 +1837,14 @@
           // --- HELPER FUNCTIONS ---
           const showAlert = useCallback((message, title = "Informasi") => setDialog({ isOpen: true, title, message, type: 'alert', onConfirm: null }), []);
           const showConfirm = useCallback((message, onConfirm, title = "Konfirmasi") => setDialog({ isOpen: true, title, message, type: 'confirm', onConfirm }), []);
+          const showToast = useCallback((message, allowUndo = false) => {
+            window.clearTimeout(toastTimerRef.current);
+            setToast({ message, allowUndo });
+            toastTimerRef.current = window.setTimeout(() => setToast(null), 4200);
+          }, []);
           const getZoneStyle = (colorId) => getZoneColorOption(colorId);
+
+          useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
 
           useEffect(() => {
             if (!activeBuildingId && buildings.length > 0) setActiveBuildingId(buildings[0].id);
@@ -853,6 +2076,97 @@
               floorDetails, buildingDetails, zoneBreakdown, parkingStats, currentKDB, currentKTB, currentKLB, maxAllowedKLBArea, maxAllowedKDBArea, maxAllowedKTBArea, minRequiredKDHArea, factorAreas: globalFactorAreas
             };
           }, [rooms, floors, buildings, zones, factors, parkingRules, landArea, ktbLimit, kdhLimit, klbLimit, kdbLimit]);
+
+          const validationIssues = useMemo(() => {
+            const issues = [];
+            const validBuildingIds = new Set(buildings.filter(building => building?.id).map(building => building.id));
+            const validFloors = floors.filter(floor => floor && typeof floor === 'object' && floor.id && floor.buildingId && validBuildingIds.has(floor.buildingId));
+            const validFloorIds = new Set(validFloors.map(floor => floor.id));
+            if ((Number(landArea) || 0) <= 0) issues.push({ id: 'land-area', severity: 'error', label: 'Luas lahan belum valid', detail: 'Isi luas lahan lebih dari 0 m².' });
+            if (stats.currentKDB > (Number(kdbLimit) || 0)) issues.push({ id: 'kdb-limit', severity: 'error', label: 'KDB melampaui batas', detail: `${stats.currentKDB.toFixed(1)}% dari batas ${Number(kdbLimit) || 0}%.` });
+            if (stats.currentKTB > (Number(ktbLimit) || 0)) issues.push({ id: 'ktb-limit', severity: 'error', label: 'KTB melampaui batas', detail: `${stats.currentKTB.toFixed(1)}% dari batas ${Number(ktbLimit) || 0}%.` });
+            if (stats.currentKLB > (Number(klbLimit) || 0)) issues.push({ id: 'klb-limit', severity: 'error', label: 'KLB melampaui batas', detail: `${stats.currentKLB.toFixed(2)} dari batas ${Number(klbLimit) || 0}.` });
+            validFloors.forEach(floor => {
+              const building = buildings.find(b => b.id === floor.buildingId);
+              if (Math.abs(Number(floor.floorHeight) || 0) <= 0) issues.push({ id: `height-${floor.id}`, severity: 'warning', label: 'Tinggi lantai kosong', detail: `${building.name} · ${floor.name || 'Lantai tanpa nama'}`, buildingId: floor.buildingId, floorId: floor.id, field: 'floorHeight' });
+            });
+            rooms.filter(room => validFloorIds.has(room?.floorId)).forEach(room => {
+              const floor = floors.find(f => f.id === room.floorId);
+              const building = buildings.find(b => b.id === floor?.buildingId);
+              const location = `${building?.name || 'Gedung'} · ${floor?.name || 'Lantai'}`;
+              if (!(room.label || '').trim()) issues.push({ id: `name-${room.id}`, severity: 'warning', label: 'Nama ruang masih kosong', detail: location, buildingId: floor?.buildingId, floorId: floor?.id, roomId: room.id });
+              if ((Number(room.count) || 0) <= 0) issues.push({ id: `count-${room.id}`, severity: 'warning', label: 'Jumlah ruang belum valid', detail: `${room.label || 'Ruang tanpa nama'} · ${location}`, buildingId: floor?.buildingId, floorId: floor?.id, roomId: room.id });
+              if ((Number(room.std) || 0) <= 0) issues.push({ id: `std-${room.id}`, severity: 'warning', label: 'Standar luas belum diisi', detail: `${room.label || 'Ruang tanpa nama'} · ${location}`, buildingId: floor?.buildingId, floorId: floor?.id, roomId: room.id });
+              if (!zones.some(zone => zone.id === room.zoneId)) issues.push({ id: `zone-${room.id}`, severity: 'error', label: 'Zoning ruang tidak ditemukan', detail: `${room.label || 'Ruang tanpa nama'} · ${location}`, buildingId: floor?.buildingId, floorId: floor?.id, roomId: room.id });
+            });
+            return issues;
+          }, [rooms, floors, buildings, zones, landArea, kdbLimit, ktbLimit, klbLimit, stats.currentKDB, stats.currentKTB, stats.currentKLB]);
+
+          const currentScenarioSummary = useMemo(() => ({
+            brutoTotal: stats.brutoTotal,
+            footprint: stats.footprint,
+            currentKDB: stats.currentKDB,
+            currentKTB: stats.currentKTB,
+            currentKLB: stats.currentKLB,
+            parkingCount: stats.parkingStats.totalCount,
+            parkingArea: stats.parkingStats.totalArea,
+            buildingCount: stats.buildingDetails.filter(building => building.bruto > 0).length,
+            floorCount: stats.floorDetails.filter(floor => floor.bruto > 0).length,
+            maxHeight: Math.max(...stats.buildingDetails.map(building => building.heightAbove || 0), 0)
+          }), [stats]);
+
+          const createScenarioSnapshot = () => JSON.parse(JSON.stringify({
+            landArea, kdbLimit, ktbLimit, kdhLimit, klbLimit, maxFloorsLimit,
+            factors, zones, buildings, floors, rooms, parkingRules
+          }));
+
+          const saveDesignScenario = () => {
+            const name = scenarioName.trim() || `Skenario ${designScenarios.length + 1}`;
+            const id = `scenario_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const scenario = {
+              id, name, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+              visualMode, summary: { ...currentScenarioSummary }, state: createScenarioSnapshot()
+            };
+            setAppState(prev => ({ ...prev, designScenarios: [...(prev.designScenarios || []), scenario] }));
+            setScenarioName('');
+            setSelectedScenarioId(id);
+            showToast(`${name} berhasil disimpan.`, true);
+          };
+
+          const updateDesignScenario = (scenarioId) => {
+            const existing = designScenarios.find(scenario => scenario.id === scenarioId);
+            if (!existing) return;
+            setAppState(prev => ({
+              ...prev,
+              designScenarios: (prev.designScenarios || []).map(scenario => scenario.id === scenarioId
+                ? { ...scenario, updatedAt: new Date().toISOString(), visualMode, summary: { ...currentScenarioSummary }, state: createScenarioSnapshot() }
+                : scenario)
+            }));
+            showToast(`${existing.name} diperbarui.`, true);
+          };
+
+          const restoreDesignScenario = (scenarioId) => {
+            const scenario = designScenarios.find(item => item.id === scenarioId);
+            if (!scenario?.state) return;
+            showConfirm(`Pulihkan ${scenario.name}? Kondisi kerja saat ini tetap dapat dikembalikan melalui Undo.`, () => {
+              const restoredState = JSON.parse(JSON.stringify(scenario.state));
+              setAppState(prev => ({ ...prev, ...restoredState, designScenarios: prev.designScenarios || [] }));
+              setVisualMode(scenario.visualMode || 'square');
+              setSelectedRoomIds([]);
+              setScenarioPanelOpen(false);
+              showToast(`${scenario.name} dipulihkan.`, true);
+            }, 'Pulihkan Skenario');
+          };
+
+          const deleteDesignScenario = (scenarioId) => {
+            const scenario = designScenarios.find(item => item.id === scenarioId);
+            if (!scenario) return;
+            showConfirm(`Hapus ${scenario.name} dari daftar skenario tersimpan?`, () => {
+              setAppState(prev => ({ ...prev, designScenarios: (prev.designScenarios || []).filter(item => item.id !== scenarioId) }));
+              if (selectedScenarioId === scenarioId) setSelectedScenarioId(null);
+              showToast(`${scenario.name} dihapus.`, true);
+            }, 'Hapus Skenario');
+          };
 
           // --- ACTION HANDLERS ---
           const handleNewProject = useCallback(() => {
@@ -1099,6 +2413,91 @@
               }, "Hapus Banyak Ruangan");
           };
 
+          const applyBulkRoomEdit = () => {
+            if (selectedRoomIds.length === 0) return;
+            const editableFields = Object.entries(bulkRoomEdit).filter(([, value]) => value !== '');
+            if (editableFields.length === 0) { showAlert('Pilih minimal satu nilai yang ingin diterapkan.', 'Edit Massal'); return; }
+            setAppState(prev => ({
+              ...prev,
+              rooms: prev.rooms.map(room => selectedRoomIds.includes(room.id)
+                ? editableFields.reduce((nextRoom, [field, value]) => ({ ...nextRoom, [field]: value }), room)
+                : room)
+            }));
+            setBulkRoomEdit({ zoneId: '', std: '', count: '', occupants: '' });
+            showToast(`${selectedRoomIds.length} ruang berhasil diperbarui.`, true);
+          };
+
+          const focusValidationIssue = (issue) => {
+            if (issue.buildingId) setActiveBuildingId(issue.buildingId);
+            if (issue.floorId) setCollapsedFloors(prev => ({ ...prev, [issue.floorId]: false }));
+            setRoomSearch('');
+            setRoomZoneFilter('all');
+            if (issue.roomId) {
+              setActiveRowId(issue.roomId);
+              setTimeout(() => {
+                const field = document.querySelector(`[data-grid-id="${issue.roomId}-name"]`);
+                field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                field?.focus();
+              }, 120);
+            } else if (issue.floorId) {
+              setTimeout(() => {
+                const target = issue.field === 'floorHeight'
+                  ? document.querySelector(`[data-floor-height="${issue.floorId}"]`)
+                  : document.querySelector(`[data-floor-card="${issue.floorId}"]`);
+                target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                target?.focus?.({ preventScroll: true });
+              }, 160);
+            } else {
+              setShowProjectParams(true);
+              setTimeout(() => document.querySelector('[data-project-parameters]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+            }
+          };
+
+          const createTypicalFloors = () => {
+            const sourceId = typicalFloorId || floors.find(f => f.buildingId === activeBuildingId)?.id;
+            const requested = Math.max(1, Math.min(20, Number(typicalFloorCount) || 1));
+            const availableSlots = Math.max(0, (Number(maxFloorsLimit) || 1) - floors.filter(f => f.buildingId === activeBuildingId).length);
+            const createdCount = Math.min(requested, availableSlots);
+            if (createdCount <= 0) { showAlert('Batas maksimum lantai gedung sudah tercapai.', 'Lantai Tipikal'); return; }
+            setAppState(prev => {
+              const source = prev.floors.find(f => f.id === sourceId && f.buildingId === activeBuildingId);
+              if (!source) return prev;
+              const buildingFloors = prev.floors.filter(f => f.buildingId === activeBuildingId);
+              const actualCount = Math.min(requested, Math.max(0, (Number(prev.maxFloorsLimit) || 1) - buildingFloors.length));
+              if (actualCount <= 0) return prev;
+              const sourceRooms = prev.rooms.filter(room => room.floorId === source.id);
+              const newFloors = [];
+              const newRooms = [];
+              for (let i = 0; i < actualCount; i++) {
+                const nonce = `${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`;
+                const newFloorId = `f_typ_${nonce}`;
+                newFloors.push({ ...source, id: newFloorId, name: `${source.name} Tipikal ${i + 1}`, isBasement: false, templateSourceId: source.id });
+                newRooms.push(...sourceRooms.map(room => ({ ...room, id: `r_typ_${Math.random().toString(36).slice(2, 10)}`, floorId: newFloorId })));
+              }
+              return { ...prev, floors: [...prev.floors, ...newFloors], rooms: [...prev.rooms, ...newRooms] };
+            });
+            setShowTypicalFloorTools(false);
+            showToast(`${createdCount} lantai tipikal berhasil dibuat.`, true);
+          };
+
+          const syncTypicalFloors = () => {
+            const sourceId = typicalFloorId || floors.find(f => f.buildingId === activeBuildingId)?.id;
+            setAppState(prev => {
+              const source = prev.floors.find(f => f.id === sourceId && f.buildingId === activeBuildingId);
+              const linkedTargets = prev.floors.filter(f => f.buildingId === activeBuildingId && f.templateSourceId === sourceId);
+              if (!source || linkedTargets.length === 0) return prev;
+              const targetIds = linkedTargets.map(f => f.id);
+              const sourceRooms = prev.rooms.filter(room => room.floorId === sourceId);
+              const syncedFloors = prev.floors.map(f => targetIds.includes(f.id)
+                ? { ...source, id: f.id, buildingId: f.buildingId, name: f.name, isBasement: f.isBasement, templateSourceId: sourceId }
+                : f);
+              const retainedRooms = prev.rooms.filter(room => !targetIds.includes(room.floorId));
+              const syncedRooms = linkedTargets.flatMap(target => sourceRooms.map(room => ({ ...room, id: `r_sync_${Math.random().toString(36).slice(2, 10)}`, floorId: target.id })));
+              return { ...prev, floors: syncedFloors, rooms: [...retainedRooms, ...syncedRooms] };
+            });
+            showToast(`${linkedTypicalCount} lantai tipikal disinkronkan.`, true);
+          };
+
           const sortRoomsInFloor = useCallback((floorId, sortBy) => {
             setAppState(prev => {
               const floorRooms = prev.rooms.filter(r => r.floorId === floorId);
@@ -1242,6 +2641,7 @@
                 }
                 if (loadedState && loadedState.floors && loadedState.rooms && loadedState.factors && loadedState.buildings) {
                   if(!loadedState.parkingRules) loadedState.parkingRules = INITIAL_APP_STATE.parkingRules;
+                  if(!Array.isArray(loadedState.designScenarios)) loadedState.designScenarios = [];
                   loadedState.parkingRules = loadedState.parkingRules.map(pr => {
                       if (pr.targetZoneId !== undefined) { pr.targetZoneIds = pr.targetZoneId ? [pr.targetZoneId] : []; delete pr.targetZoneId; }
                       if (!pr.targetZoneIds) pr.targetZoneIds = [];
@@ -1586,6 +2986,27 @@
           const activeBuildingFloors = floors.filter(f => f.buildingId === activeBuildingId);
           const activeBuilding = buildings.find(b => b.id === activeBuildingId);
           const activeBuildingStats = stats.buildingDetails.find(b => b.id === activeBuildingId);
+          const selectedScenario = designScenarios.find(scenario => scenario.id === selectedScenarioId) || null;
+          const scenarioDelta = (current, saved, digits = 1) => {
+            const delta = (Number(current) || 0) - (Number(saved) || 0);
+            if (Math.abs(delta) < Math.pow(10, -digits)) return 'Sama';
+            return `${delta > 0 ? '+' : ''}${delta.toFixed(digits)}`;
+          };
+          const linkedTypicalCount = activeBuildingFloors.filter(f => f.templateSourceId === typicalFloorId).length;
+          const getFilteredRoomsForFloor = (floorId) => {
+            const query = roomSearch.trim().toLowerCase();
+            return rooms.filter(room => {
+              if (room.floorId !== floorId) return false;
+              if (roomZoneFilter !== 'all' && room.zoneId !== roomZoneFilter) return false;
+              if (!query) return true;
+              const zoneName = zones.find(zone => zone.id === room.zoneId)?.label || '';
+              return [room.label, room.notes, zoneName].some(value => String(value || '').toLowerCase().includes(query));
+            });
+          };
+
+          useEffect(() => {
+            if (!activeBuildingFloors.some(f => f.id === typicalFloorId)) setTypicalFloorId(activeBuildingFloors[0]?.id || '');
+          }, [activeBuildingId, floors, typicalFloorId]);
 
           return (
             <div className="min-h-screen flex flex-col app-shell">
@@ -1600,44 +3021,48 @@
               </datalist>
 
               {/* HEADER / NAVBAR */}
-              <header className="bg-white/86 backdrop-blur-xl border-b border-pink-100 sticky top-0 z-40 px-4 py-3 md:px-8 shadow-sm print:hidden">
+              <header className="bg-white/86 backdrop-blur-xl border-b border-blue-100 sticky top-0 z-40 px-4 py-3 md:px-8 shadow-sm print:hidden">
                 <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="bg-[#C20B72] p-2 rounded-md text-white shadow-sm">
+                    <div className="bg-blue-600 p-2 rounded-md text-white shadow-sm">
                       {Building2 && <Building2 className="w-5 h-5" />}
                     </div>
                     <div>
                       <h1 className="text-lg font-black text-zinc-950 tracking-tight">Schematic Space Planner</h1>
-                      <p className="text-[10px] text-[#857278] font-bold uppercase tracking-widest">Intensitas Lahan & Program Ruang</p>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Intensitas Lahan & Program Ruang</p>
                     </div>
                   </div>
                   
                   <nav aria-label="Main Navigation" className="relative flex items-center gap-4 overflow-x-auto overflow-y-visible md:overflow-visible w-full md:w-auto pb-1 md:pb-0">
-                    <div className="flex items-center gap-2 border-r border-pink-100 pr-4 relative">
-                      <button type="button" onClick={handleNewProject} title="Buat Proyek Baru" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors">
+                    <div className="flex items-center gap-2 border-r border-blue-100 pr-4 relative">
+                      <button type="button" onClick={handleNewProject} title="Buat Proyek Baru" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors">
                         {FilePlus && <FilePlus className="w-4 h-4" />} Baru
                       </button>
-                      <button type="button" onClick={() => fileInputRef.current.click()} title="Buka Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors">
+                      <button type="button" onClick={() => fileInputRef.current.click()} title="Buka Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors">
                         {FolderOpen && <FolderOpen className="w-4 h-4" />} Buka
                       </button>
-                      <button type="button" onClick={handleSaveProject} title="Simpan Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors">
+                      <button type="button" onClick={handleSaveProject} title="Simpan Proyek (.json)" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors">
                         {Save && <Save className="w-4 h-4" />} Simpan
+                      </button>
+                      <button type="button" onClick={() => setScenarioPanelOpen(true)} title="Kelola Skenario Desain" className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors">
+                        {Layers && <Layers className="w-4 h-4" />} Skenario
+                        {designScenarios.length > 0 && <span className="min-w-4 h-4 px-1 grid place-items-center rounded-full bg-blue-600 text-white text-[9px]">{designScenarios.length}</span>}
                       </button>
                       <span className={`absolute -bottom-3 right-4 text-[8px] font-bold text-emerald-500 transition-opacity duration-500 ${isAutosaving ? 'opacity-100' : 'opacity-0'}`}>
                         ✓ Tersimpan
                       </span>
                     </div>
                     
-                    <div className="flex items-center gap-1 border-r border-pink-100 pr-4">
-                      <button type="button" onClick={undo} disabled={!canUndo} className={`p-1.5 rounded-md transition-colors ${canUndo ? 'text-[#4d303a] hover:bg-pink-50 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Undo (Ctrl+Z)">{Undo2 && <Undo2 className="w-4 h-4" />}</button>
-                      <button type="button" onClick={redo} disabled={!canRedo} className={`p-1.5 rounded-md transition-colors ${canRedo ? 'text-[#4d303a] hover:bg-pink-50 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Redo (Ctrl+Y)">{Redo2 && <Redo2 className="w-4 h-4" />}</button>
+                    <div className="flex items-center gap-1 border-r border-blue-100 pr-4">
+                      <button type="button" onClick={undo} disabled={!canUndo} className={`p-1.5 rounded-md transition-colors ${canUndo ? 'text-slate-700 hover:bg-blue-50 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Undo (Ctrl+Z)">{Undo2 && <Undo2 className="w-4 h-4" />}</button>
+                      <button type="button" onClick={redo} disabled={!canRedo} className={`p-1.5 rounded-md transition-colors ${canRedo ? 'text-slate-700 hover:bg-blue-50 cursor-pointer' : 'text-zinc-300 cursor-not-allowed'}`} title="Redo (Ctrl+Y)">{Redo2 && <Redo2 className="w-4 h-4" />}</button>
                     </div>
 
                     <div className="relative flex items-center">
                       <button
                         type="button"
                         onClick={() => setShowHelpGuide(prev => !prev)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-[#4d303a] hover:bg-pink-50 hover:text-[#C20B72] transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                         title="Panduan singkat penggunaan"
                       >
                         <span>How to ?</span>
@@ -1645,7 +3070,7 @@
                       </button>
 
                       {showHelpGuide && (
-                        <div className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-xl border border-pink-100 rounded-2xl shadow-xl p-4">
+                        <div className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-xl border border-blue-100 rounded-2xl shadow-xl p-4">
                           <div className="flex flex-wrap gap-2 mb-3">
                             {[
                               { id: 'mulai', label: 'Mulai' },
@@ -1707,7 +3132,7 @@
 
               <main id="printable-report" className="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 print:p-0 print:max-w-none">
 
-                <section className="sticky top-[64px] z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-1.5 mb-5 bg-[#fff7fb]/95 backdrop-blur border-b border-pink-100 print:hidden" aria-label="Alur Kerja">
+                <section className="sticky top-[64px] z-30 -mx-4 md:-mx-8 px-4 md:px-8 py-1.5 mb-5 bg-blue-50/95 backdrop-blur border-b border-blue-100 print:hidden" aria-label="Alur Kerja">
                   <div className="bg-white border border-zinc-200 rounded-md shadow-sm overflow-hidden">
                     <div className="grid grid-cols-2 md:grid-cols-4">
                       {[
@@ -1742,7 +3167,7 @@
                             value={projectName} 
                             onChange={(e) => setProjectName(e.target.value)} 
                             placeholder="NAMA PROYEK MASTERPLAN..." 
-                            className="w-full bg-transparent border-b-2 border-transparent hover:border-pink-200 focus:border-[#C20B72] text-3xl font-black uppercase text-zinc-950 placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
+                            className="w-full bg-transparent border-b-2 border-transparent hover:border-blue-200 focus:border-blue-600 text-3xl font-black uppercase text-zinc-950 placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
                           />
                         </div>
                         <div className="flex items-center gap-2 mt-1">
@@ -1752,7 +3177,7 @@
                             value={projectLocation} 
                             onChange={(e) => setProjectLocation(e.target.value)} 
                             placeholder="Lokasi Proyek..." 
-                            className="w-full bg-transparent border-b-2 border-transparent hover:border-pink-200 focus:border-[#C20B72] text-sm font-bold text-[#857278] uppercase tracking-widest placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
+                            className="w-full bg-transparent border-b-2 border-transparent hover:border-blue-200 focus:border-blue-600 text-sm font-bold text-slate-500 uppercase tracking-widest placeholder:text-zinc-300 focus:ring-0 p-0 pb-1 outline-none transition-colors" 
                           />
                         </div>
                       </>
@@ -1764,8 +3189,8 @@
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-1">
-                          {MapPin && <MapPin className="w-4 h-4 text-[#857278] shrink-0" />}
-                          <div className="w-full bg-transparent border-b-2 border-transparent text-sm font-bold text-[#857278] uppercase tracking-widest p-0 pb-1">
+                          {MapPin && <MapPin className="w-4 h-4 text-slate-500 shrink-0" />}
+                          <div className="w-full bg-transparent border-b-2 border-transparent text-sm font-bold text-slate-500 uppercase tracking-widest p-0 pb-1">
                             {projectLocation || 'Lokasi Belum Ditentukan'}
                           </div>
                         </div>
@@ -2097,7 +3522,7 @@
 
                       <ComplianceBadge label="KLB (FAR) Kawasan" isOk={stats.currentKLB <= (Number(klbLimit)||0)} current={stats.currentKLB} limit={klbLimit} subText={<><div className="mb-0.5">Terdesain: {stats.brutoTotal.toFixed(1)} m²</div><div>Maks: {stats.maxAllowedKLBArea.toFixed(1)} m²</div></>} />
                       
-                      <div className="bg-gradient-to-br from-[#C20B72] to-[#EC4899] p-5 rounded-2xl text-white flex flex-col h-full shadow-sm col-span-2 print:break-inside-avoid print:flex-1">
+                      <div className="bg-gradient-to-br from-blue-600 to-blue-400 p-5 rounded-2xl text-white flex flex-col h-full shadow-sm col-span-2 print:break-inside-avoid print:flex-1">
                         <div className="flex items-center justify-between opacity-70 mb-2">
                           <span className="text-[10px] font-bold uppercase tracking-wider">TOTAL TERDESAIN</span>
                           {FileText && <FileText className="w-4 h-4 print:hidden" />}
@@ -2119,12 +3544,20 @@
 
                 {/* TAB INPUT VIEW */}
                 {activeTab === 'input' && (
-                  <div className="space-y-6">
+                  <div className="space-y-5 ssp-input-workspace">
+                    <style>{`
+                      .ssp-input-workspace label { font-size:10px; }
+                      .ssp-input-workspace .ssp-workspace-tools { position:sticky; top:112px; z-index:32; padding:8px; margin-left:-8px; margin-right:-8px; border:1px solid rgba(191,219,254,.8); border-radius:14px; background:rgba(239,246,255,.94); backdrop-filter:blur(14px); box-shadow:0 10px 28px rgba(30,64,175,.08); }
+                      .ssp-input-workspace table thead { position:sticky; top:0; z-index:20; }
+                      .ssp-input-workspace .ssp-room-warning { box-shadow:inset 3px 0 0 #F59E0B; }
+                      .ssp-input-workspace .ssp-room-warning [data-grid-id$="-name"],.ssp-input-workspace .ssp-room-warning [data-grid-id$="-count"],.ssp-input-workspace .ssp-room-warning [data-grid-id$="-std"] { border-color:rgba(245,158,11,.28); }
+                      @media (max-width:767px) { .ssp-input-workspace .ssp-workspace-tools { position:static; } }
+                    `}</style>
                     
-                    <div className="glass-panel rounded-2xl border shadow-sm overflow-hidden transition-all">
+                    <div data-project-parameters className="glass-panel rounded-2xl border shadow-sm overflow-hidden transition-all">
                       <button type="button" 
                         onClick={() => setShowProjectParams(!showProjectParams)} 
-                        className={`w-full flex items-center justify-between p-4 bg-white/70 hover:bg-pink-50/70 transition-colors ${showProjectParams ? 'border-b border-pink-100' : ''}`}
+                        className={`w-full flex items-center justify-between p-4 bg-white/70 hover:bg-blue-50/70 transition-colors ${showProjectParams ? 'border-b border-blue-100' : ''}`}
                       >
                         <div className="flex items-center gap-2 text-sm font-bold text-zinc-800">
                           {LandPlot && <LandPlot className="w-4 h-4 text-zinc-500" />} 
@@ -2181,8 +3614,9 @@
                     </div>
 
                     <div className="flex gap-2 flex-wrap items-center">
-                      <button type="button" onClick={() => setShowFactorManager(!showFactorManager)} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${showFactorManager ? 'bg-[#C20B72] text-white border border-[#C20B72]' : 'bg-white/90 text-[#4d303a] border border-pink-100 hover:bg-pink-50 shadow-sm'}`}>{SlidersHorizontal && <SlidersHorizontal className="w-3.5 h-3.5" />} Atur Persentase Zona</button>
-                      <button type="button" onClick={() => setShowZoneManager(!showZoneManager)} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${showZoneManager ? 'bg-[#C20B72] text-white border border-[#C20B72]' : 'bg-white/90 text-[#4d303a] border border-pink-100 hover:bg-pink-50 shadow-sm'}`}>{Palette && <Palette className="w-3.5 h-3.5" />} Atur Zoning & Warna</button>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 mr-1">Pengaturan Program</span>
+                      <button type="button" onClick={() => setShowFactorManager(!showFactorManager)} className={`min-h-10 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${showFactorManager ? 'bg-blue-600 text-white border border-blue-600' : 'bg-white/90 text-slate-700 border border-blue-100 hover:bg-blue-50 shadow-sm'}`}>{SlidersHorizontal && <SlidersHorizontal className="w-3.5 h-3.5" />} Persentase Zona</button>
+                      <button type="button" onClick={() => setShowZoneManager(!showZoneManager)} className={`min-h-10 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${showZoneManager ? 'bg-blue-600 text-white border border-blue-600' : 'bg-white/90 text-slate-700 border border-blue-100 hover:bg-blue-50 shadow-sm'}`}>{Palette && <Palette className="w-3.5 h-3.5" />} Zoning & Warna</button>
                     </div>
 
                     {/* MANAGERS SECTIONS */}
@@ -2269,7 +3703,62 @@
                       </section>
                     )}
 
+                    <section className={`bg-white rounded-xl border shadow-sm overflow-hidden print:hidden ${validationIssues.length ? 'border-zinc-200' : 'border-emerald-200 max-w-md'}`}>
+                      <button type="button" onClick={() => validationIssues.length && setValidationOpen(v => !v)} className={`w-full flex items-center justify-between gap-4 text-left transition-colors ${validationIssues.length ? 'p-4 hover:bg-zinc-50' : 'px-4 py-2.5 cursor-default'}`}>
+                        <div className="flex items-center gap-3">
+                          <span className={`${validationIssues.length ? 'w-9 h-9' : 'w-7 h-7'} rounded-lg grid place-items-center ${validationIssues.length ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{validationIssues.length ? '!' : '✓'}</span>
+                          <div>
+                            <h3 className="text-sm font-black text-zinc-800">Pusat Validasi Data</h3>
+                            <p className="text-[10px] text-zinc-500 mt-0.5">{validationIssues.length ? `${validationIssues.length} hal perlu diperiksa sebelum laporan final.` : 'Semua input utama sudah siap.'}</p>
+                          </div>
+                        </div>
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${validationIssues.length ? 'text-zinc-400' : 'text-emerald-600'}`}>{validationIssues.length ? (validationOpen ? 'Tutup' : 'Buka') : 'Siap'}</span>
+                      </button>
+                      {validationOpen && validationIssues.length > 0 && (
+                        <div className="border-t border-zinc-100 p-3 grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto custom-scroll">
+                          {validationIssues.map(issue => (
+                            <button type="button" key={issue.id} onClick={() => focusValidationIssue(issue)} className="flex items-start gap-3 p-3 rounded-lg border border-zinc-200 bg-zinc-50 hover:border-blue-300 hover:bg-blue-50 text-left transition-colors">
+                              <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${issue.severity === 'error' ? 'bg-rose-500' : 'bg-amber-400'}`}></span>
+                              <span className="min-w-0"><b className="block text-xs text-zinc-800">{issue.label}</b><small className="block text-[9px] text-zinc-500 mt-1 truncate">{issue.detail}</small></span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
                     <div className="space-y-4">
+                    <div className="ssp-workspace-tools space-y-3 print:static">
+                    <section className="bg-white rounded-xl border border-blue-100 shadow-sm p-3 print:hidden">
+                      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px_auto] gap-3 items-end">
+                        <div>
+                          <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1.5">Cari Ruangan</label>
+                          <input type="search" value={roomSearch} onChange={(e) => setRoomSearch(e.target.value)} placeholder="Nama ruang, catatan, atau zona..." className="w-full h-10 px-3 rounded-lg border border-zinc-300 bg-zinc-50 text-sm outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400" />
+                        </div>
+                        <div>
+                          <label className="block text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-1.5">Filter Zoning</label>
+                          <select value={roomZoneFilter} onChange={(e) => setRoomZoneFilter(e.target.value)} className="w-full h-10 px-3 rounded-lg border border-zinc-300 bg-zinc-50 text-xs font-bold text-zinc-700 outline-none focus:border-blue-400">
+                            <option value="all">Semua Zona</option>
+                            {zones.map(zone => <option key={zone.id} value={zone.id}>{zone.label}</option>)}
+                          </select>
+                        </div>
+                        <button type="button" onClick={() => { setRoomSearch(''); setRoomZoneFilter('all'); }} className="h-10 px-4 rounded-lg border border-zinc-300 bg-white text-xs font-bold text-zinc-600 hover:bg-zinc-50">Reset Filter</button>
+                      </div>
+                      {selectedRoomIds.length > 0 && (
+                        <div className="mt-4 pt-4 border-t border-zinc-200">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div><b className="text-xs text-blue-700">Edit massal · {selectedRoomIds.length} ruang dipilih</b><p className="text-[9px] text-zinc-500 mt-0.5">Kolom kosong tidak akan mengubah data lama.</p></div>
+                            <button type="button" onClick={() => setSelectedRoomIds([])} className="text-[10px] font-bold text-zinc-500 hover:text-zinc-800">Batalkan Pilihan</button>
+                          </div>
+                          <div className="grid grid-cols-2 lg:grid-cols-[1.3fr_repeat(3,1fr)_auto] gap-2">
+                            <select value={bulkRoomEdit.zoneId} onChange={(e) => setBulkRoomEdit(prev => ({ ...prev, zoneId: e.target.value }))} className="h-9 px-2 rounded-md border border-zinc-300 bg-white text-xs font-bold text-zinc-700"><option value="">Zoning: tidak diubah</option>{zones.map(zone => <option key={zone.id} value={zone.id}>{zone.label}</option>)}</select>
+                            <input type="number" step="0.1" value={bulkRoomEdit.std} onChange={(e) => setBulkRoomEdit(prev => ({ ...prev, std: e.target.value }))} placeholder="m²/unit" className="h-9 px-2 rounded-md border border-zinc-300 text-xs font-mono" />
+                            <input type="number" value={bulkRoomEdit.count} onChange={(e) => setBulkRoomEdit(prev => ({ ...prev, count: e.target.value }))} placeholder="Jumlah" className="h-9 px-2 rounded-md border border-zinc-300 text-xs font-mono" />
+                            <input type="number" value={bulkRoomEdit.occupants} onChange={(e) => setBulkRoomEdit(prev => ({ ...prev, occupants: e.target.value }))} placeholder="Orang" className="h-9 px-2 rounded-md border border-zinc-300 text-xs font-mono" />
+                            <button type="button" onClick={applyBulkRoomEdit} className="h-9 px-4 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-black">Terapkan</button>
+                          </div>
+                        </div>
+                      )}
+                    </section>
                       
                       {/* TABS GEDUNG */}
                       <nav className="flex items-center gap-1 overflow-x-auto pb-1 border-b-2 border-zinc-200" aria-label="Tab Bangunan">
@@ -2304,11 +3793,12 @@
                             {Plus && <Plus className="w-4 h-4" />} Tambah Gedung
                          </button>
                       </nav>
+                      </div>
 
                       {/* EDITOR GEDUNG AKTIF */}
                       {activeBuilding && (
                           <article className="bg-white p-4 md:p-6 rounded-b-xl border border-t-0 border-zinc-300 mb-8 animate-in fade-in shadow-sm min-h-[50vh]">
-                              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
+                              <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-5 rounded-xl bg-blue-50/60 border border-blue-100 p-2 print:bg-white print:p-0 print:border-0">
                                 {[
                                   { label: 'GFA Gedung', value: `${(activeBuildingStats?.bruto || 0).toFixed(1)} m2` },
                                   { label: 'Netto', value: `${(activeBuildingStats?.netto || 0).toFixed(1)} m2` },
@@ -2395,17 +3885,38 @@
                                   </div>
                               </div>
 
-                              {activeBuildingFloors.length >= 2 && (
-                                <button type="button" onClick={() => addFloor('top')} className={`w-full flex items-center justify-center gap-2 py-2.5 mb-6 text-xs font-bold border border-dashed rounded-lg transition-colors bg-zinc-50 border-zinc-300 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900`}>
-                                  {Plus && <Plus className="w-4 h-4" />} Sisipkan Lantai Teratas (Alt+L)
-                                </button>
-                              )}
+                              <div className="flex flex-wrap items-center gap-2 mb-4 print:hidden">
+                                <button type="button" onClick={() => setShowTypicalFloorTools(v => !v)} className={`h-10 px-4 rounded-lg border text-xs font-black transition-colors ${showTypicalFloorTools ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-blue-200 text-blue-700 hover:bg-blue-50'}`}>{Layers && <Layers className="inline w-3.5 h-3.5 mr-1.5" />} Buat Lantai Tipikal</button>
+                                {activeBuildingFloors.length >= 2 && <button type="button" onClick={() => addFloor('top')} className="h-10 px-4 rounded-lg border border-zinc-300 bg-white text-zinc-600 hover:bg-zinc-50 text-xs font-bold">{Plus && <Plus className="inline w-3.5 h-3.5 mr-1.5" />} Tambah Lantai</button>}
+                              </div>
+
+                              {showTypicalFloorTools && <section className="mb-6 rounded-xl border border-blue-200 bg-blue-50/70 p-4 print:hidden animate-in slide-in-from-top-2">
+                                <div className="flex flex-col lg:flex-row lg:items-end gap-3">
+                                  <div className="flex-1">
+                                    <div className="text-[9px] font-black uppercase tracking-widest text-blue-700 mb-1">Generator Lantai Tipikal</div>
+                                    <p className="text-[10px] text-zinc-600">Salin program ruang dan parameter lantai sumber, lalu sinkronkan kembali saat sumber berubah.</p>
+                                  </div>
+                                  <div className="min-w-[210px]">
+                                    <label className="block text-[8px] font-black uppercase tracking-widest text-zinc-500 mb-1">Lantai sumber</label>
+                                    <select value={typicalFloorId} onChange={(e) => setTypicalFloorId(e.target.value)} className="w-full h-9 px-2 rounded-md border border-blue-200 bg-white text-xs font-bold text-zinc-700">
+                                      {activeBuildingFloors.map(floor => <option key={floor.id} value={floor.id}>{floor.name}</option>)}
+                                    </select>
+                                  </div>
+                                  <div className="w-24">
+                                    <label className="block text-[8px] font-black uppercase tracking-widest text-zinc-500 mb-1">Jumlah</label>
+                                    <input type="number" min="1" max="20" value={typicalFloorCount} onChange={(e) => setTypicalFloorCount(e.target.value)} className="w-full h-9 px-2 rounded-md border border-blue-200 bg-white text-xs font-mono font-bold" />
+                                  </div>
+                                  <button type="button" onClick={createTypicalFloors} className="h-9 px-4 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-black whitespace-nowrap">Buat Tipikal</button>
+                                  <button type="button" disabled={linkedTypicalCount === 0} onClick={syncTypicalFloors} className="h-9 px-4 rounded-md border border-blue-300 bg-white text-blue-700 text-xs font-black whitespace-nowrap disabled:opacity-40">Sinkronkan ({linkedTypicalCount})</button>
+                                </div>
+                              </section>}
 
                               {/* LIST LANTAI */}
                               <div className="space-y-8">
                                   {activeBuildingFloors.map((f, fIdx) => (
                                     <div 
                                         key={f.id} 
+                                        data-floor-card={f.id}
                                         draggable={!!collapsedFloors[f.id]} 
                                         onDragStart={(e) => handleDragStart(e, fIdx)} 
                                         onDragOver={(e) => handleDragOver(e, fIdx)} 
@@ -2439,7 +3950,7 @@
                                               
                                               <div className="flex items-center gap-1.5 border-l border-zinc-300 pl-3 ml-2">
                                                 <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">H(m)</label>
-                                                <input type="number" step="0.1" value={f.floorHeight !== undefined ? f.floorHeight : ''} onChange={(e) => updateFloorConfig(f.id, 'floorHeight', e.target.value)} className="w-14 text-xs font-mono font-bold text-zinc-800 bg-white border border-zinc-300 rounded p-1 text-center focus:ring-1 focus:ring-blue-500 outline-none" title="Elevasi Lantai (Height)" />
+                                                <input data-floor-height={f.id} type="number" step="0.1" value={f.floorHeight !== undefined ? f.floorHeight : ''} onChange={(e) => updateFloorConfig(f.id, 'floorHeight', e.target.value)} className="w-14 text-xs font-mono font-bold text-zinc-800 bg-white border border-zinc-300 rounded p-1 text-center focus:ring-2 focus:ring-blue-500 outline-none" title="Tinggi lantai" />
                                               </div>
                                             </div>
                                           </div>
@@ -2504,8 +4015,8 @@
                                                       <input 
                                                         type="checkbox" 
                                                         className="w-3.5 h-3.5 rounded border-zinc-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                                        checked={rooms.filter(r => r.floorId === f.id).length > 0 && rooms.filter(r => r.floorId === f.id).every(r => selectedRoomIds.includes(r.id))}
-                                                        onChange={() => toggleAllRoomsInFloor(f.id, rooms.filter(r => r.floorId === f.id).map(r => r.id))}
+                                                        checked={getFilteredRoomsForFloor(f.id).length > 0 && getFilteredRoomsForFloor(f.id).every(r => selectedRoomIds.includes(r.id))}
+                                                        onChange={() => toggleAllRoomsInFloor(f.id, getFilteredRoomsForFloor(f.id).map(r => r.id))}
                                                       />
                                                     </th>
                                                     <th className="py-2.5 px-4 w-28 text-[10px] font-bold text-zinc-500 uppercase tracking-widest cursor-pointer hover:text-zinc-800 group select-none border-r border-zinc-200/50" onClick={() => sortRoomsInFloor(f.id, 'zone')}>
@@ -2523,10 +4034,11 @@
                                                   </tr>
                                                 </thead>
                                                 <tbody className="divide-y divide-zinc-100 print:divide-zinc-300">
-                                                  {rooms.filter(r => r.floorId === f.id).map((room) => {
+                                                  {getFilteredRoomsForFloor(f.id).map((room) => {
                                                     const z = zones.find(z => z.id === room.zoneId) || zones[0];
                                                     const isSelected = selectedRoomIds.includes(room.id);
                                                     const isFocused = activeRowId === room.id;
+                                                    const hasInputIssue = !(room.label || '').trim() || (Number(room.count) || 0) <= 0 || (Number(room.std) || 0) <= 0;
                                                     
                                                     return (
                                                       <tr 
@@ -2536,7 +4048,8 @@
                                                         onDragOver={(e) => handleRoomDragOver(e, room.id)}
                                                         onDrop={(e) => handleRoomDrop(e, room.id)}
                                                         onDragEnd={handleRoomDragEnd}
-                                                        className={`group/row transition-all duration-150 ${isSelected ? 'bg-blue-50/60' : isFocused ? 'bg-white shadow-[0_0_0_2px_rgba(59,130,246,0.4)] z-10 relative scale-[1.002] print:scale-100 print:shadow-none' : 'hover:bg-zinc-50/80 bg-white print:bg-white'} ${draggedRoomId === room.id ? 'opacity-40 scale-[0.99] border border-blue-400' : ''} ${dragOverRoomId === room.id && draggedRoomId !== room.id ? 'shadow-[inset_0_3px_0_0_rgba(59,130,246,1)]' : ''}`}
+                                                        title={hasInputIssue ? 'Lengkapi nama ruang, jumlah, dan standar luas.' : ''}
+                                                        className={`group/row transition-all duration-150 ${hasInputIssue ? 'ssp-room-warning' : ''} ${isSelected ? 'bg-blue-50/60' : isFocused ? 'bg-white shadow-[0_0_0_2px_rgba(59,130,246,0.4)] z-10 relative scale-[1.002] print:scale-100 print:shadow-none' : 'hover:bg-zinc-50/80 bg-white print:bg-white'} ${draggedRoomId === room.id ? 'opacity-40 scale-[0.99] border border-blue-400' : ''} ${dragOverRoomId === room.id && draggedRoomId !== room.id ? 'shadow-[inset_0_3px_0_0_rgba(59,130,246,1)]' : ''}`}
                                                       >
                                                         <td className="py-2 px-2 border-r border-zinc-100 print:hidden">
                                                           <div className="flex items-center justify-center gap-1.5">
@@ -2640,6 +4153,9 @@
                                                       </tr>
                                                     );
                                                   })}
+                                                  {getFilteredRoomsForFloor(f.id).length === 0 && (roomSearch || roomZoneFilter !== 'all') && (
+                                                    <tr><td colSpan={9} className="py-8 px-4 text-center bg-blue-50/40 text-[10px] font-bold text-zinc-500">Tidak ada ruang yang cocok dengan pencarian atau filter ini.</td></tr>
+                                                  )}
                                                   
                                                   {/* Tombol Tambah Baris */}
                                                   <tr className="print:hidden">
@@ -2671,7 +4187,7 @@
                               </div>
                               
                               <button type="button" onClick={() => addFloor('bottom')} className={`w-full flex items-center justify-center gap-2 py-3 mt-6 text-sm font-bold border border-dashed rounded-lg transition-all bg-zinc-50 border-zinc-300 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 shadow-sm print:hidden`}>
-                                {Plus && <Plus className="w-4 h-4" />} Tambah Lantai di Gedung {activeBuilding.name} (Alt + L)
+                                {Plus && <Plus className="w-4 h-4" />} Tambah Lantai
                               </button>
                           </article>
                       )}
@@ -2927,6 +4443,15 @@
 
                 {/* TAB VISUALISASI VIEW */}
                 {activeTab === 'visual' && (
+                  <VisualMassingTab
+                    stats={stats}
+                    visualMode={visualMode}
+                    setVisualMode={setVisualMode}
+                    updateFloorConfig={updateFloorConfig}
+                  />
+                )}
+                {/* Implementasi denah lama dipertahankan utuh di bawah sebagai referensi/fallback internal. */}
+                {false && activeTab === 'visual' && (
                   <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-2">
                     <section className="bg-white p-6 rounded-xl border border-zinc-200 shadow-sm print:break-inside-avoid print:border-zinc-300 print:shadow-none" aria-labelledby="visual-title">
                         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-100 pb-4 print:border-zinc-300">
@@ -3052,6 +4577,86 @@
                 )}
               </main>
 
+              {scenarioPanelOpen && (
+                <div className="fixed inset-0 z-[70] bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4 print:hidden" role="dialog" aria-modal="true" aria-label="Skenario desain">
+                  <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[88vh] overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col">
+                    <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-blue-100 bg-blue-50/60">
+                      <div>
+                        <div className="text-[10px] font-black uppercase tracking-[.16em] text-blue-600">Versi dan perbandingan</div>
+                        <h2 className="text-lg font-black text-slate-900 mt-1">Skenario Desain</h2>
+                        <p className="text-xs text-slate-500 mt-1">Simpan seluruh program, massing, parameter lahan, dan aturan parkir sebagai satu versi.</p>
+                      </div>
+                      <button type="button" onClick={() => setScenarioPanelOpen(false)} className="w-10 h-10 grid place-items-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-white border border-transparent hover:border-blue-100" aria-label="Tutup skenario">{X && <X className="w-5 h-5" />}</button>
+                    </div>
+
+                    <div className="overflow-y-auto custom-scroll p-5">
+                      <section className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-4 items-end p-4 rounded-xl border border-blue-200 bg-blue-50/50">
+                        <div>
+                          <label className="block text-[10px] font-black uppercase tracking-widest text-blue-700 mb-2">Nama skenario baru</label>
+                          <input type="text" value={scenarioName} onChange={(e) => setScenarioName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveDesignScenario(); }} placeholder={`Contoh: Opsi ${String.fromCharCode(65 + designScenarios.length)}`} className="w-full h-11 px-3 rounded-lg border border-blue-200 bg-white text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500" />
+                        </div>
+                        <button type="button" onClick={saveDesignScenario} className="h-11 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-sm">Simpan Kondisi Saat Ini</button>
+                      </section>
+
+                      <section className="mt-5 p-4 rounded-xl border border-slate-200 bg-slate-50">
+                        <div className="flex items-center justify-between gap-3 mb-3">
+                          <div><b className="text-sm text-slate-900">Kondisi kerja saat ini</b><p className="text-[10px] text-slate-500 mt-0.5">Nilai ini akan disimpan sebagai snapshot baru.</p></div>
+                          <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-black uppercase tracking-widest">Aktif</span>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+                          {[
+                            ['GFA', `${currentScenarioSummary.brutoTotal.toFixed(1)} m²`],
+                            ['KDB', `${currentScenarioSummary.currentKDB.toFixed(1)}%`],
+                            ['KLB', currentScenarioSummary.currentKLB.toFixed(2)],
+                            ['Parkir', `${currentScenarioSummary.parkingCount} unit`],
+                            ['Gedung', currentScenarioSummary.buildingCount],
+                            ['Lantai', currentScenarioSummary.floorCount]
+                          ].map(([label, value]) => <div key={label} className="p-3 rounded-lg bg-white border border-slate-200"><span className="block text-[9px] uppercase tracking-widest font-black text-slate-400">{label}</span><b className="block mt-1 text-sm font-mono text-slate-800">{value}</b></div>)}
+                        </div>
+                      </section>
+
+                      {selectedScenario && (
+                        <section className="mt-5 rounded-xl border border-blue-200 overflow-hidden">
+                          <div className="px-4 py-3 bg-blue-600 text-white flex items-center justify-between gap-3"><b className="text-sm">Perbandingan dengan {selectedScenario.name}</b><button type="button" onClick={() => setSelectedScenarioId(null)} className="text-[10px] font-bold text-blue-100 hover:text-white">Tutup perbandingan</button></div>
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-blue-100">
+                            {[
+                              ['GFA', scenarioDelta(currentScenarioSummary.brutoTotal, selectedScenario.summary?.brutoTotal), 'm²'],
+                              ['KDB', scenarioDelta(currentScenarioSummary.currentKDB, selectedScenario.summary?.currentKDB), '%'],
+                              ['KLB', scenarioDelta(currentScenarioSummary.currentKLB, selectedScenario.summary?.currentKLB, 2), ''],
+                              ['Parkir', scenarioDelta(currentScenarioSummary.parkingCount, selectedScenario.summary?.parkingCount, 0), ' unit']
+                            ].map(([label, delta, unit]) => <div key={label} className="p-4 bg-white"><span className="block text-[9px] uppercase tracking-widest font-black text-slate-400">Δ {label}</span><b className={`block mt-1 text-base font-mono ${delta === 'Sama' ? 'text-slate-500' : delta.startsWith('+') ? 'text-emerald-600' : 'text-amber-600'}`}>{delta}{delta === 'Sama' ? '' : unit}</b></div>)}
+                          </div>
+                        </section>
+                      )}
+
+                      <div className="mt-5 flex items-center justify-between gap-3"><h3 className="text-xs font-black uppercase tracking-widest text-slate-700">Tersimpan · {designScenarios.length}</h3><span className="text-[10px] text-slate-400">Klik kartu untuk membandingkan</span></div>
+                      {designScenarios.length > 0 ? (
+                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {designScenarios.map(scenario => (
+                            <article key={scenario.id} onClick={() => setSelectedScenarioId(scenario.id)} className={`p-4 rounded-xl border cursor-pointer transition-all ${selectedScenarioId === scenario.id ? 'border-blue-500 ring-2 ring-blue-100 bg-blue-50/40' : 'border-slate-200 hover:border-blue-300 bg-white'}`}>
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0"><h4 className="font-black text-sm text-slate-900 truncate">{scenario.name}</h4><p className="text-[9px] text-slate-400 mt-1">Diperbarui {new Date(scenario.updatedAt || scenario.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</p></div>
+                                <span className="px-2 py-1 rounded-full bg-slate-100 text-slate-500 text-[8px] font-black uppercase">{scenario.visualMode === 'custom' ? 'Custom' : '1:1'}</span>
+                              </div>
+                              <div className="grid grid-cols-4 gap-2 mt-3">
+                                {[['GFA', `${(scenario.summary?.brutoTotal || 0).toFixed(0)}`], ['KLB', `${(scenario.summary?.currentKLB || 0).toFixed(2)}`], ['Parkir', scenario.summary?.parkingCount || 0], ['Lantai', scenario.summary?.floorCount || 0]].map(([label, value]) => <div key={label}><span className="block text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</span><b className="block mt-0.5 text-xs font-mono text-slate-700">{value}</b></div>)}
+                              </div>
+                              <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                                <button type="button" onClick={() => restoreDesignScenario(scenario.id)} className="px-3 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black">Pulihkan</button>
+                                <button type="button" onClick={() => updateDesignScenario(scenario.id)} className="px-3 py-2 rounded-md border border-blue-200 text-blue-700 hover:bg-blue-50 text-[10px] font-black">Perbarui</button>
+                                <button type="button" onClick={() => deleteDesignScenario(scenario.id)} className="ml-auto px-3 py-2 rounded-md text-rose-600 hover:bg-rose-50 text-[10px] font-black">Hapus</button>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="mt-3 py-10 rounded-xl border-2 border-dashed border-slate-200 text-center"><b className="block text-sm text-slate-600">Belum ada skenario tersimpan.</b><span className="block mt-1 text-xs text-slate-400">Simpan kondisi kerja saat ini sebagai titik pembanding pertama.</span></div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* MODALS Pindah / Duplikat (Di luar <main> agar semantic) */}
               {moveModal.isOpen && (
                 <div className="fixed inset-0 z-50 bg-zinc-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -3166,6 +4771,15 @@
                       </button>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {toast && (
+                <div className="fixed right-5 bottom-5 z-[80] max-w-sm flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-2xl print:hidden animate-in slide-in-from-bottom-3" role="status">
+                  <span className="w-6 h-6 grid place-items-center rounded-full bg-emerald-500 text-xs font-black">✓</span>
+                  <span className="text-xs font-bold leading-snug">{toast.message}</span>
+                  {toast.allowUndo && <button type="button" onClick={() => { undo(); setToast(null); }} className="ml-2 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-blue-200 text-[10px] font-black uppercase tracking-wider">Batalkan</button>}
+                  <button type="button" onClick={() => setToast(null)} className="ml-auto text-slate-400 hover:text-white" aria-label="Tutup notifikasi">{X && <X className="w-4 h-4" />}</button>
                 </div>
               )}
 
